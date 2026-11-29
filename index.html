@@ -123,6 +123,12 @@ body{background:#0a1220;color:var(--text);font-family:'Segoe UI',system-ui,-appl
 #view-toolbar button{width:44px;height:44px;border-radius:50%;background:rgba(13,22,38,.92);border:1px solid var(--border);color:var(--accent);font-size:18px;cursor:pointer;backdrop-filter:blur(8px);transition:all .2s;box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:inherit;line-height:1}
 #view-toolbar button:hover{background:rgba(56,120,200,.45);border-color:var(--border-hi);color:#fff;transform:translateY(-3px)}
 
+/* GAME BANNER */
+#banner{position:fixed;top:22%;left:50%;transform:translateX(-50%) scale(.9);z-index:350;text-align:center;opacity:0;pointer-events:none;transition:opacity .4s, transform .4s}
+#banner.show{opacity:1;transform:translateX(-50%) scale(1)}
+#banner-title{font-size:32px;font-weight:800;color:var(--accent);text-shadow:0 0 26px rgba(56,189,248,.9),0 2px 8px rgba(0,0,0,.6);letter-spacing:2px}
+#banner-sub{font-size:14px;color:var(--text);margin-top:6px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+
 /* SUCCESS OVERLAY */
 #success-overlay{position:fixed;inset:0;background:rgba(4,40,20,.35);z-index:300;display:none;align-items:center;justify-content:center;pointer-events:none}
 #success-box{background:rgba(6,50,28,.96);border:2px solid var(--ok);border-radius:16px;padding:32px 54px;text-align:center;animation:popIn .4s ease;box-shadow:0 0 60px rgba(52,211,153,.35)}
@@ -231,6 +237,7 @@ body:not(.lang-bn) #modal-content-bn{display:none}
   <div class="sep"></div>
   <div id="topbar-btns">
     <button class="topbtn lang-btn" id="lang-btn" onclick="toggleLanguage()" title="Change Language / ভাষা পরিবর্তন করুন">বাংলা</button>
+    <button class="topbtn" id="sound-btn" onclick="toggleSound()" title="Sound On/Off">🔊</button>
     <button class="topbtn" id="btn-topology" onclick="showTopology()" data-i18n="btnTopology">Topology</button>
     <button class="topbtn" id="btn-controls" onclick="showSettings()" data-i18n="btnControls">Controls</button>
     <button class="topbtn" id="btn-reset" onclick="resetProgress()" data-i18n="btnReset">Reset</button>
@@ -343,6 +350,9 @@ body:not(.lang-bn) #modal-content-bn{display:none}
     <div class="s-msg" id="success-msg">Well done!</div>
   </div>
 </div>
+
+<!-- GAME BANNER -->
+<div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
 
 <!-- SETTINGS MODAL -->
 <div id="modal-overlay" onclick="closeModal(event)">
@@ -464,6 +474,7 @@ const I18N = {
   lgPC: {en:'PC/Server', bn:'পিসি/সার্ভার'},
   lgFW: {en:'Firewall', bn:'ফায়ারওয়াল'},
   lgAP: {en:'AP', bn:'অ্যাক্সেস পয়েন্ট'},
+  levelUp: {en:'Level Up! Keep going!', bn:'লেভেল আপ! এভাবেই চালিয়ে যাও!'},
 };
 
 function t(key) {
@@ -492,6 +503,65 @@ function applyLanguage() {
 function toggleLanguage() {
   LANG = LANG === 'bn' ? 'en' : 'bn';
   applyLanguage();
+}
+
+// ============================================================
+// SOUND ENGINE (synthesized — no external files)
+// ============================================================
+const SoundFX = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (this.ctx) return;
+    try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e) {}
+  },
+  beep(freq, dur, type='sine', vol=0.15, slideTo=null) {
+    if (!this.ctx || this.muted) return;
+    try {
+      const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+      o.type=type; o.frequency.value=freq;
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime+dur);
+      g.gain.setValueAtTime(vol, this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime+dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(); o.stop(this.ctx.currentTime+dur);
+    } catch(e) {}
+  },
+  click()   { this.beep(600,0.05,'square',0.06); },
+  select()  { this.beep(760,0.09,'sine',0.12,1150); },
+  connect() { this.beep(440,0.1,'triangle',0.15,660); setTimeout(()=>this.beep(660,0.12,'triangle',0.15,880),90); },
+  success() { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.beep(f,0.18,'sine',0.16),i*120)); },
+  error()   { this.beep(220,0.28,'sawtooth',0.11,110); },
+  levelup() { [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>this.beep(f,0.22,'triangle',0.18),i*110)); },
+};
+
+function toggleSound() {
+  SoundFX.muted = !SoundFX.muted;
+  const b = document.getElementById('sound-btn');
+  if (b) b.textContent = SoundFX.muted ? '🔇' : '🔊';
+  try { localStorage.setItem('ccna_sim_muted', SoundFX.muted?'1':'0'); } catch(e) {}
+}
+
+// Unlock audio on first user gesture (browser autoplay policy)
+document.addEventListener('pointerdown', () => {
+  SoundFX.init();
+  if (SoundFX.ctx && SoundFX.ctx.state==='suspended') SoundFX.ctx.resume();
+});
+
+// Click sound on all buttons
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('button')) SoundFX.click();
+});
+
+// Game banner (level up / chapter start)
+let bannerTimer=null;
+function showBanner(title, sub) {
+  const b = document.getElementById('banner');
+  document.getElementById('banner-title').textContent = title;
+  document.getElementById('banner-sub').textContent = sub || '';
+  b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(()=>b.classList.remove('show'), 2300);
 }
 
 // ============================================================
@@ -1231,11 +1301,16 @@ function getCurrentTask() {
 }
 
 function awardXP(amount) {
+  const prevLevel = progress.level;
   progress.xp += amount;
   const xpPerLevel = 100;
   while (progress.xp >= progress.level * xpPerLevel) {
     progress.xp -= progress.level * xpPerLevel;
     progress.level++;
+  }
+  if (progress.level > prevLevel) {
+    SoundFX.levelup();
+    showBanner('⭐ LEVEL ' + progress.level, t('levelUp'));
   }
   updateXPBar();
 }
@@ -1287,6 +1362,7 @@ function completeTask(task) {
     try { task.onComplete(); } catch(e){}
   }
   awardXP(task.xp || 30);
+  SoundFX.success();
   
   showSuccess(t('taskComplete').replace('{xp}', task.xp||30));
   
@@ -1296,6 +1372,11 @@ function completeTask(task) {
     if (progress.currentTask >= ch.tasks.length) {
       progress.currentTask = 0;
       progress.currentChapter++;
+      const nextCh = CHAPTERS[progress.currentChapter];
+      if (nextCh) {
+        const chName = LANG==='bn' ? (nextCh.nameBn||nextCh.name) : nextCh.name;
+        showBanner('📘 ' + t('chapter') + ' ' + nextCh.id, chName);
+      }
       if (progress.currentChapter >= CHAPTERS.length) {
         progress.currentChapter = CHAPTERS.length - 1;
         showTaskHUD(null);
@@ -1400,6 +1481,12 @@ let deviceMeshes = {}; // id -> mesh
 let cableMeshes = [];
 let animFrameId;
 
+// Living world state
+let sunLight, hemiLight, WINDOW_MAT, cloudMat, avatarGroup;
+const nightLights = [], lampMats = [], cars = [], clouds = [];
+let dayTime = 0.22, nightF = 0, avatarMoving = false;
+const skyDay = new THREE.Color(0x87b8e6), skyNight = new THREE.Color(0x0a1024), skyDawn = new THREE.Color(0xd88a4a);
+
 const KEY = {};
 let isDragging = false, lastMouseX=0, lastMouseY=0;
 let mouseButton = -1;
@@ -1474,20 +1561,20 @@ function initScene() {
   document.getElementById('canvas-container').appendChild(renderer.domElement);
 
   // Lighting — realistic daylight
-  const hemi = new THREE.HemisphereLight(0xbdd9ff, 0x3a4a30, 0.85);
-  scene.add(hemi);
+  hemiLight = new THREE.HemisphereLight(0xbdd9ff, 0x3a4a30, 0.85);
+  scene.add(hemiLight);
   const ambient = new THREE.AmbientLight(0xffffff, 0.25);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
-  sun.position.set(80, 150, 60);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -200;
-  sun.shadow.camera.right = 200;
-  sun.shadow.camera.top = 200;
-  sun.shadow.camera.bottom = -200;
-  sun.shadow.camera.far = 500;
-  scene.add(sun);
+  sunLight = new THREE.DirectionalLight(0xfff2d8, 1.1);
+  sunLight.position.set(80, 150, 60);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.left = -200;
+  sunLight.shadow.camera.right = 200;
+  sunLight.shadow.camera.top = 200;
+  sunLight.shadow.camera.bottom = -200;
+  sunLight.shadow.camera.far = 500;
+  scene.add(sunLight);
   const fill = new THREE.DirectionalLight(0x9db8dd, 0.3);
   fill.position.set(-60, 40, -80);
   scene.add(fill);
@@ -1497,6 +1584,7 @@ function initScene() {
 
   buildWorld();
   buildDevices();
+  buildAvatar();
   
   window.addEventListener('resize', onResize);
   renderer.domElement.addEventListener('mousedown', onMouseDown);
@@ -1523,7 +1611,7 @@ function buildWorld() {
   const matBuildingB = new THREE.MeshLambertMaterial({color:0x8fa3b8});
   const matBuildingC = new THREE.MeshLambertMaterial({color:0xb9b3a4});
   const matRoof = new THREE.MeshLambertMaterial({color:0x4a4f57});
-  const matWindow = new THREE.MeshLambertMaterial({color:0x9cc8e8,emissive:0x1a3a55,emissiveIntensity:0.4});
+  WINDOW_MAT = new THREE.MeshLambertMaterial({color:0x9cc8e8,emissive:0x1a3a55,emissiveIntensity:0.4});
   const matTree = new THREE.MeshLambertMaterial({color:0x2f6b33});
 
   // Ground plane (large)
@@ -1587,6 +1675,117 @@ function buildWorld() {
   addStreetLight(30,-10); addStreetLight(-30,-10);
   addStreetLight(30,10); addStreetLight(-30,10);
   addStreetLight(80,-30); addStreetLight(-80,-30);
+
+  buildCars();
+  buildClouds();
+}
+
+// ---- MOVING CARS ----
+function buildCars() {
+  const defs = [
+    {axis:'x', lane:2.2,  speed:9,   color:0xd94848},
+    {axis:'x', lane:-2.2, speed:7.5, color:0x4a90d9},
+    {axis:'z', lane:2.2,  speed:8,   color:0xd9b23c},
+    {axis:'z', lane:-2.2, speed:10,  color:0x4ad97a},
+    {axis:'x', lane:2.2,  speed:12,  color:0xe8e8e8},
+    {axis:'z', lane:-2.2, speed:6.5, color:0x9a5ad9},
+  ];
+  defs.forEach(d => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.6,0.7,1.2), new THREE.MeshLambertMaterial({color:d.color}));
+    body.position.y = 0.55;
+    body.castShadow = true;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.55,1.05), new THREE.MeshLambertMaterial({color:0x18222f}));
+    cabin.position.set(-0.15,1.1,0);
+    const headMat = new THREE.MeshLambertMaterial({color:0xfff6cc, emissive:0xfff2b0, emissiveIntensity:0});
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.22,0.9), headMat);
+    hl.position.set(1.32,0.55,0);
+    g.add(body); g.add(cabin); g.add(hl);
+    if (d.axis==='z') g.rotation.y = Math.PI/2;
+    g.position.set(d.axis==='x' ? -100 : d.lane, 0, d.axis==='x' ? d.lane : -100);
+    scene.add(g);
+    cars.push({axis:d.axis, lane:d.lane, speed:d.speed, mesh:g, headMat, pos:-100});
+  });
+}
+
+function updateCars(deltaT) {
+  for (const c of cars) {
+    c.pos += c.speed*deltaT;
+    if (c.pos > 100) c.pos = -100;
+    if (c.axis==='x') c.mesh.position.set(c.pos, 0, c.lane);
+    else c.mesh.position.set(c.lane, 0, c.pos);
+    c.headMat.emissiveIntensity = nightF*1.6;
+  }
+}
+
+// ---- DRIFTING CLOUDS ----
+function buildClouds() {
+  cloudMat = new THREE.MeshLambertMaterial({color:0xffffff, transparent:true, opacity:0.85});
+  for (let i=0;i<10;i++) {
+    const g = new THREE.Group();
+    const puffs = 2+Math.floor(Math.random()*3);
+    for (let p=0;p<puffs;p++) {
+      const s = 3+Math.random()*4;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(s,8,6), cloudMat);
+      m.position.set(p*s*1.3 - s, Math.random()*1.5, Math.random()*4-2);
+      m.scale.y = 0.45;
+      g.add(m);
+    }
+    g.position.set(Math.random()*400-200, 55+Math.random()*25, Math.random()*400-200);
+    g.userData.speed = 1+Math.random()*2;
+    clouds.push(g);
+    scene.add(g);
+  }
+}
+
+function updateClouds(deltaT) {
+  const c = 1 - nightF*0.72;
+  cloudMat.color.setRGB(c, c, c*0.98);
+  for (const cl of clouds) {
+    cl.position.x += cl.userData.speed*deltaT;
+    if (cl.position.x > 220) cl.position.x = -220;
+  }
+}
+
+// ---- DAY/NIGHT CYCLE ----
+function updateEnvironment(deltaT) {
+  dayTime = (dayTime + deltaT/150) % 1;
+  const sunH = Math.sin(dayTime * Math.PI * 2);
+  const f = Math.max(0, Math.min(1, (sunH+0.1)/0.8));
+  nightF = 1-f;
+  const a = dayTime*Math.PI*2;
+  sunLight.position.set(Math.cos(a)*180, Math.max(25, Math.sin(a)*180), 70);
+  sunLight.intensity = 0.12 + f*1.0;
+  hemiLight.intensity = 0.25 + f*0.6;
+  const bg = scene.background;
+  bg.copy(skyNight).lerp(skyDay, f);
+  const dawn = Math.max(0, 1-Math.abs(sunH-0.12)*5);
+  bg.lerp(skyDawn, dawn*0.55);
+  scene.fog.color.copy(bg);
+  WINDOW_MAT.emissiveIntensity = 0.35 + nightF*1.1;
+  for (const l of nightLights) l.intensity = nightF*0.9;
+  for (const m of lampMats) m.emissiveIntensity = 0.2 + nightF*1.4;
+}
+
+// ---- PLAYER AVATAR ----
+function buildAvatar() {
+  avatarGroup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.6,1.6,10), new THREE.MeshLambertMaterial({color:0x38bdf8}));
+  body.position.y = 1.1;
+  body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42,12,12), new THREE.MeshLambertMaterial({color:0xe8d5b5}));
+  head.position.y = 2.3;
+  head.castShadow = true;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.46,12,6,0,Math.PI*2,0,1.3), new THREE.MeshLambertMaterial({color:0x1a3a5a}));
+  cap.position.y = 2.42;
+  avatarGroup.add(body); avatarGroup.add(head); avatarGroup.add(cap);
+  scene.add(avatarGroup);
+}
+
+function updateAvatar(time) {
+  if (!avatarGroup) return;
+  const bob = avatarMoving ? Math.abs(Math.sin(time*0.009))*0.16 : 0;
+  avatarGroup.position.set(cameraTarget.x, bob, cameraTarget.z);
 }
 
 function addGrass(x,z,mat) {
@@ -1626,7 +1825,7 @@ function addBuilding(cx, cz, w, h, d, matWall, matRoof, label, labelColor) {
 }
 
 function addWindowGrid(cx, cz, w, h, d) {
-  const matWin = new THREE.MeshLambertMaterial({color:0x224466,emissive:0x112244,emissiveIntensity:0.5});
+  const matWin = WINDOW_MAT;
   const rows=3, cols=4;
   const ww=1.5, wh=1.2;
   for(let r=0;r<rows;r++) {
@@ -1663,6 +1862,8 @@ function addStreetLight(x,z) {
   const light = new THREE.PointLight(0xffff88,0.4,30);
   light.position.set(x,8,z);
   scene.add(light);
+  nightLights.push(light);
+  lampMats.push(lamp.material);
 }
 
 // Label using sprite / canvas texture
@@ -2139,11 +2340,13 @@ function handleMovement(deltaT) {
   camera.getWorldDirection(dir);
   dir.y=0; dir.normalize();
   const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0,1,0)).normalize();
+  let moved = false;
 
-  if (KEY['KeyW']||KEY['ArrowUp'])   { camera.position.addScaledVector(dir,speed); cameraTarget.addScaledVector(dir,speed); }
-  if (KEY['KeyS']||KEY['ArrowDown']) { camera.position.addScaledVector(dir,-speed); cameraTarget.addScaledVector(dir,-speed); }
-  if (KEY['KeyA']||KEY['ArrowLeft']) { camera.position.addScaledVector(right,-speed); cameraTarget.addScaledVector(right,-speed); }
-  if (KEY['KeyD']||KEY['ArrowRight']){ camera.position.addScaledVector(right,speed); cameraTarget.addScaledVector(right,speed); }
+  if (KEY['KeyW']||KEY['ArrowUp'])   { cameraTarget.addScaledVector(dir,speed); moved=true; }
+  if (KEY['KeyS']||KEY['ArrowDown']) { cameraTarget.addScaledVector(dir,-speed); moved=true; }
+  if (KEY['KeyA']||KEY['ArrowLeft']) { cameraTarget.addScaledVector(right,-speed); moved=true; }
+  if (KEY['KeyD']||KEY['ArrowRight']){ cameraTarget.addScaledVector(right,speed); moved=true; }
+  avatarMoving = moved;
 }
 
 // ============================================================
@@ -2165,6 +2368,7 @@ function selectDevice(devId) {
   selectedDevice = dev;
   selectedMesh = mesh;
   mesh.material.emissive.set(0x0066aa);
+  SoundFX.select();
   
   updateDevicePanel(dev);
   document.getElementById('device-panel').style.display='block';
@@ -2239,6 +2443,7 @@ function tryCableConnect(srcId, dstId) {
     NetworkState.devices[srcId].interfaces[srcPort].connectedTo={dev:dstId,port:dstPort};
     NetworkState.devices[dstId].interfaces[dstPort].connectedTo={dev:srcId,port:srcPort};
     logPacketMsg(`Connected ${srcId}:${srcPort} ↔ ${dstId}:${dstPort}`, 'ok');
+    SoundFX.connect();
     rebuildCables();
     updateMinimap();
     if (selectedDevice && (selectedDevice.id===srcId||selectedDevice.id===dstId)) {
@@ -2923,6 +3128,7 @@ function handlePing(devId, dev, tokens) {
   } else {
     cliPrint('err','.....');
     cliPrint('err',`Success rate is 0 percent (0/5)`);
+    SoundFX.error();
     cliPrint('err',`Reason: ${result.reason||'Network unreachable'}`);
   }
 }
@@ -3215,6 +3421,10 @@ function animate(time=0) {
 
   handleMovement(deltaT);
   updateCamera(deltaT);
+  updateEnvironment(deltaT);
+  updateCars(deltaT);
+  updateClouds(deltaT);
+  updateAvatar(time);
   animatePackets(deltaT);
 
   // Pulse LEDs
@@ -3245,6 +3455,10 @@ function onResize() {
 function boot() {
   const fill=document.getElementById('loading-fill');
   const txt=document.getElementById('loading-text');
+  
+  try { SoundFX.muted = localStorage.getItem('ccna_sim_muted')==='1'; } catch(e) {}
+  const sb = document.getElementById('sound-btn');
+  if (sb) sb.textContent = SoundFX.muted ? '🔇' : '🔊';
   
   applyLanguage();
   
