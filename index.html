@@ -140,6 +140,9 @@ body{background:#0a1220;color:var(--text);font-family:'Segoe UI',system-ui,-appl
 /* CABLE MODE */
 #cable-mode-banner{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(146,64,14,.92);border:1px solid var(--warn);border-radius:10px;padding:9px 22px;font-size:12px;color:#fde68a;z-index:150;display:none;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 
+/* CROSSHAIR */
+#crosshair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 4px rgba(0,0,0,.8);z-index:120;pointer-events:none;display:none}
+
 /* INTERACT PROMPT */
 #interact-prompt{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(8,15,30,.88);border:1px solid rgba(56,189,248,.45);border-radius:12px;padding:10px 26px;font-size:13px;font-weight:600;color:#bae6fd;z-index:140;display:none;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
 
@@ -313,7 +316,9 @@ body:not(.lang-bn) #modal-content-bn{display:none}
   <button onclick="zoomBy(30)" title="Zoom Out">−</button>
   <button onclick="resetView()" title="Reset View">⟲</button>
   <button onclick="topView()" title="Top View">⌖</button>
+  <button id="view-mode-btn" onclick="toggleViewMode()" title="First-person / Orbit (V)">👁</button>
 </div>
+<div id="crosshair"></div>
 
 <!-- MINIMAP -->
 <div id="minimap">
@@ -390,6 +395,7 @@ body:not(.lang-bn) #modal-content-bn{display:none}
     <p><span class="modal-key">Double Click</span> Focus on device</p>
     <p><span class="modal-key">On-screen Buttons</span> Zoom / Reset / Top view — bottom center of screen</p>
     <h3>Real-World Actions</h3>
+    <p><span class="modal-key">V</span> First-person 👁 / Orbit 🌐 view — first-person is the real feel</p>
     <p><span class="modal-key">E</span> Take a cable from a crate (walk near it first)</p>
     <p><span class="modal-key">Click Port</span> Plug the cable into a device port, then plug the other end elsewhere</p>
     <p><span class="modal-key">T</span> Take your laptop near a device — terminal opens</p>
@@ -418,6 +424,7 @@ body:not(.lang-bn) #modal-content-bn{display:none}
     <p><span class="modal-key">ডাবল ক্লিক</span> ডিভাইসে ফোকাস করো</p>
     <p><span class="modal-key">স্ক্রিন বাটন</span> জুম / রিসেট / টপ ভিউ — স্ক্রিনের নিচের মাঝখানে</p>
     <h3>বাস্তব কাজ</h3>
+    <p><span class="modal-key">V</span> নিজের চোখে 👁 / উপর থেকে 🌐 ভিউ — নিজের চোখে দেখাই আসল</p>
     <p><span class="modal-key">E</span> ক্রেট থেকে ক্যাবল নাও (আগে ক্রেটের কাছে যাও)</p>
     <p><span class="modal-key">পোর্টে ক্লিক</span> ক্যাবল ডিভাইসের পোর্টে লাগাও, তারপর অন্য প্রান্ত অন্য ডিভাইসে</p>
     <p><span class="modal-key">T</span> ডিভাইসের কাছে ল্যাপটপ হাতে নাও — টার্মিনাল খুলবে</p>
@@ -497,6 +504,9 @@ const I18N = {
   cableHeld: {en:'Cable in hand — click a port to plug it in', bn:'হাতে ক্যাবল নিয়েছি — পোর্টে ক্লিক করে লাগাও'},
   cablePlugged: {en:'Plugged in! Now plug the other end into another device', bn:'লাগানো হয়েছে! এখন অন্য প্রান্ত অন্য ডিভাইসে লাগাও'},
   portBusy: {en:'That port is already connected', bn:'এই পোর্টে আগে থেকেই ক্যাবল লাগানো'},
+  promptTooFar: {en:'🚶 Too far — walk right up to the device, then click the port', bn:'🚶 অনেক দূরে — ডিভাইসের একদম কাছে গিয়ে পোর্টে ক্লিক করো'},
+  viewFps: {en:'First-person view (V)', bn:'নিজের চোখে দেখা (V)'},
+  viewOrbit: {en:'Orbit view (V)', bn:'উপর থেকে ঘোরা ভিউ (V)'},
   topoTitle: {en:'Network Topology', bn:'নেটওয়ার্ক টপোলজি'},
   cliClose: {en:'✕ Close', bn:'✕ বন্ধ করুন'},
   cliPlaceholder: {en:'Type command here...', bn:'এখানে কমান্ড টাইপ করুন...'},
@@ -1552,6 +1562,11 @@ let nearestInteract = null;
 let avatarFacing = Math.PI;
 let avatarTargetAngle = Math.PI;
 
+// ---- First-person view ----
+let viewMode = 'fps';
+let fpGroup = null, fpArm = null, fpCable = null, fpLaptop = null;
+const FP_EYE = 1.7;
+
 function updateCameraSpherical() {
   const offset = new THREE.Vector3().subVectors(camera.position, cameraTarget);
   const s = new THREE.Spherical().setFromVector3(offset);
@@ -1565,9 +1580,33 @@ function updateCamera(deltaT) {
   camSph.theta += (camSphTarget.theta - camSph.theta) * k;
   camSph.phi += (camSphTarget.phi - camSph.phi) * k;
   camSph.dist += (camSphTarget.dist - camSph.dist) * k;
-  const offset = new THREE.Vector3().setFromSphericalCoords(camSph.dist, camSph.phi, camSph.theta);
-  camera.position.copy(cameraTarget).add(offset);
-  camera.lookAt(cameraTarget);
+  if (viewMode==='fps') {
+    const dir = new THREE.Vector3().setFromSphericalCoords(1, camSph.phi, camSph.theta);
+    camera.position.set(cameraTarget.x, FP_EYE, cameraTarget.z);
+    camera.lookAt(camera.position.clone().sub(dir));
+  } else {
+    const offset = new THREE.Vector3().setFromSphericalCoords(camSph.dist, camSph.phi, camSph.theta);
+    camera.position.copy(cameraTarget).add(offset);
+    camera.lookAt(cameraTarget);
+  }
+}
+
+function toggleViewMode() {
+  setViewMode(viewMode==='fps' ? 'orbit' : 'fps');
+}
+
+function setViewMode(m) {
+  viewMode = m;
+  if (m==='fps') {
+    camSphTarget.phi = Math.max(camSphTarget.phi, 0.9);
+    camSphTarget.dist = 26;
+  }
+  if (avatarGroup) avatarGroup.visible = (m!=='fps');
+  if (fpGroup) fpGroup.visible = (m==='fps' && (hands.mode==='cable'||hands.mode==='half'||hands.mode==='laptop'));
+  const ch = document.getElementById('crosshair');
+  if (ch) ch.style.display = (m==='fps') ? 'block' : 'none';
+  const btn = document.getElementById('view-mode-btn');
+  if (btn) { btn.textContent = m==='fps' ? '👁' : '🌐'; btn.title = m==='fps' ? t('viewFps') : t('viewOrbit'); }
 }
 
 function zoomBy(f) {
@@ -1582,6 +1621,7 @@ function resetView() {
 }
 
 function topView() {
+  if (viewMode==='fps') setViewMode('orbit');
   camSphTarget.phi = 0.1;
 }
 
@@ -1642,6 +1682,9 @@ function initScene() {
   buildDevices();
   buildAvatar();
   buildCableCrates();
+  scene.add(camera);
+  buildFPHands();
+  setViewMode('fps');
   
   window.addEventListener('resize', onResize);
   renderer.domElement.addEventListener('mousedown', onMouseDown);
@@ -1846,15 +1889,24 @@ function buildAvatar() {
   // Arms + hands (so the player can "hold" things)
   const armMat = new THREE.MeshLambertMaterial({color:0x2f7fb8});
   const handMat = new THREE.MeshLambertMaterial({color:0xe8d5b5});
+  const legMat = new THREE.MeshLambertMaterial({color:0x27313d});
+  avatarGroup.userData.arms = [];
+  avatarGroup.userData.legs = [];
   [[-0.78, 0.25],[0.78, -0.25]].forEach(([ax, rot]) => {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.12,1.15,8), armMat);
     arm.position.set(ax, 1.35, 0.12);
     arm.rotation.z = rot;
     arm.castShadow = true;
     avatarGroup.add(arm);
+    avatarGroup.userData.arms.push(arm);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.16,10,10), handMat);
     hand.position.set(ax + (ax>0?0.24:-0.24), 0.82, 0.3);
     avatarGroup.add(hand);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.14,0.75,8), legMat);
+    leg.position.set(ax*0.5, 0.38, 0);
+    leg.castShadow = true;
+    avatarGroup.add(leg);
+    avatarGroup.userData.legs.push(leg);
   });
 
   // Right-hand anchor for held items (cable / laptop attach here)
@@ -1877,6 +1929,11 @@ function updateAvatar(time) {
     avatarFacing += d * 0.15;
     avatarGroup.rotation.y = avatarFacing;
   }
+  const swing = avatarMoving ? Math.sin(time*0.009)*0.55 : 0;
+  const legs = avatarGroup.userData.legs || [];
+  if (legs[0]) { legs[0].rotation.x = swing; legs[1].rotation.x = -swing; }
+  const arms = avatarGroup.userData.arms || [];
+  if (arms[0]) { arms[0].rotation.x = hands.mode==='empty' ? -swing*0.6 : 0; arms[1].rotation.x = hands.mode==='empty' ? swing*0.6 : 0; }
   updateHandCable(time);
 }
 
@@ -2548,7 +2605,8 @@ function onDblClick(e) {
 
 function orbitCamera(dx, dy) {
   camSphTarget.theta -= dx * 0.005;
-  camSphTarget.phi = Math.max(0.1, Math.min(Math.PI/2 - 0.02, camSphTarget.phi - dy * 0.005));
+  const phiMax = viewMode==='fps' ? 2.65 : Math.PI/2 - 0.02;
+  camSphTarget.phi = Math.max(0.12, Math.min(phiMax, camSphTarget.phi - dy * 0.005));
 }
 
 // ============================================================
@@ -2629,6 +2687,9 @@ function handleKeyDown(e) {
   }
   if (e.code==='KeyE' || e.code==='KeyC') {
     if (nearestInteract?.kind==='crate') showCableTypePopup();
+  }
+  if (e.code==='KeyV') {
+    toggleViewMode();
   }
   if (e.code==='KeyT') {
     if (nearestInteract?.kind==='device' && hands.mode==='empty') {
@@ -2821,7 +2882,70 @@ function cancelHands() {
   if (handCableB) { scene.remove(handCableB); handCableB=null; }
   if (heldLaptop && heldLaptop.parent) heldLaptop.parent.remove(heldLaptop);
   heldLaptop = null;
+  if (fpLaptop) fpLaptop.visible = false;
+  if (fpGroup) fpGroup.visible = false;
   hands = {mode:'empty', cableType:null, plugA:null};
+}
+
+function buildFPHands() {
+  fpGroup = new THREE.Group();
+  fpGroup.position.set(0.42, -0.42, -0.75);
+
+  // Right forearm reaching forward
+  fpArm = new THREE.Group();
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.065,0.34,8), new THREE.MeshLambertMaterial({color:0x2f7fb8}));
+  sleeve.rotation.x = 1.35;
+  sleeve.position.set(0, 0.05, -0.12);
+  fpArm.add(sleeve);
+  const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.05,0.26,8), new THREE.MeshLambertMaterial({color:0xe8d5b5}));
+  fore.rotation.x = 1.35;
+  fore.position.set(0, -0.02, -0.38);
+  fpArm.add(fore);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.055,10,10), new THREE.MeshLambertMaterial({color:0xe8d5b5}));
+  palm.position.set(0, -0.05, -0.52);
+  fpArm.add(palm);
+  fpGroup.add(fpArm);
+
+  // Cable held in hand with RJ45 connector
+  fpCable = new THREE.Group();
+  const ccol = new THREE.MeshLambertMaterial({color:0x3b82f6});
+  const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.35,6), ccol);
+  seg1.rotation.x = 1.1;
+  seg1.position.set(0, -0.12, -0.5);
+  fpCable.add(seg1);
+  const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.3,6), ccol);
+  seg2.rotation.set(1.2, 0, 0.4);
+  seg2.position.set(0.05, -0.28, -0.42);
+  fpCable.add(seg2);
+  const plug = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,0.09), new THREE.MeshLambertMaterial({color:0x111418}));
+  plug.position.set(0, -0.16, -0.66);
+  fpCable.add(plug);
+  fpCable.visible = false;
+  fpGroup.add(fpCable);
+
+  // Laptop held with both hands
+  fpLaptop = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.035,0.42), new THREE.MeshLambertMaterial({color:0x3c4650}));
+  fpLaptop.add(base);
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.42,0.02), new THREE.MeshLambertMaterial({color:0x0e2a44, emissive:0x1a567e, emissiveIntensity:0.9}));
+  scr.position.set(0, 0.2, 0.16);
+  scr.rotation.x = -0.35;
+  fpLaptop.add(scr);
+  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.56,0.01,0.32), new THREE.MeshLambertMaterial({color:0x22262e}));
+  kb.position.set(0, 0.02, -0.02);
+  fpLaptop.add(kb);
+  const handL = new THREE.Mesh(new THREE.SphereGeometry(0.05,8,8), new THREE.MeshLambertMaterial({color:0xe8d5b5}));
+  handL.position.set(-0.28, 0.0, -0.05);
+  fpLaptop.add(handL);
+  const handR = handL.clone();
+  handR.position.x = 0.28;
+  fpLaptop.add(handR);
+  fpLaptop.position.set(0.05, -0.18, -0.55);
+  fpLaptop.rotation.x = 0.4;
+  fpLaptop.visible = false;
+  fpGroup.add(fpLaptop);
+
+  camera.add(fpGroup);
 }
 
 function handWorldPos() {
@@ -2856,6 +2980,12 @@ function updateHandCable(time) {
   }
   if (!handCableA) makeHandCableMeshes();
   const hand = handWorldPos();
+  if (fpGroup) {
+    fpGroup.visible = (viewMode==='fps');
+    fpCable.visible = (viewMode==='fps');
+    const bobY = avatarMoving ? Math.sin(time*0.012)*0.02 : 0;
+    fpGroup.position.y = -0.42 + bobY;
+  }
   if (hands.mode==='cable') {
     const sway = Math.sin(time*0.003)*0.25;
     const tail = new THREE.Vector3(hand.x + sway*0.4, Math.max(0.15, hand.y-1.7), hand.z + 0.5 + sway);
@@ -2878,6 +3008,11 @@ function plugCableAt(portMesh) {
 function plugCablePort(deviceId, portName) {
   const dev = NetworkState.devices[deviceId];
   if (!dev || !dev.interfaces[portName]) return;
+  const dm = deviceMeshes[deviceId];
+  if (dm && Math.hypot(cameraTarget.x-dm.position.x, cameraTarget.z-dm.position.z) > 9) {
+    logPacketMsg(t('promptTooFar'), 'fail');
+    return;
+  }
   if (dev.interfaces[portName].connectedTo) {
     logPacketMsg(t('portBusy'), 'fail');
     return;
@@ -2921,6 +3056,7 @@ function pickupLaptop() {
   const hg = avatarGroup?.userData.handGroup;
   if (hg) hg.add(g);
   heldLaptop = g;
+  if (fpLaptop) { fpLaptop.visible = (viewMode==='fps'); fpGroup.visible = (viewMode==='fps'); }
   setTimeout(() => { if (hands.mode==='laptop' && selectedDevice) openCLI(); }, 650);
 }
 
