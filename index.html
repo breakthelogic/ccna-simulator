@@ -1490,11 +1490,11 @@ const skyDay = new THREE.Color(0x87b8e6), skyNight = new THREE.Color(0x0a1024), 
 const KEY = {};
 let isDragging = false, lastMouseX=0, lastMouseY=0;
 let mouseButton = -1;
-let cameraTarget = new THREE.Vector3(0,0,0);
+let cameraTarget = new THREE.Vector3(0,0,-48);
 
-// Smooth camera orbit state
-let camSph = {theta: 0, phi: 1.05, dist: 170};
-let camSphTarget = {theta: 0, phi: 1.05, dist: 170};
+// Smooth camera orbit state — start at street level in front of the classroom door
+let camSph = {theta: 0, phi: 1.25, dist: 26};
+let camSphTarget = {theta: 0, phi: 1.25, dist: 26};
 
 function updateCameraSpherical() {
   const offset = new THREE.Vector3().subVectors(camera.position, cameraTarget);
@@ -1519,10 +1519,10 @@ function zoomBy(f) {
 }
 
 function resetView() {
-  cameraTarget.set(0,0,0);
+  cameraTarget.set(0,0,-48);
   camSphTarget.theta = 0;
-  camSphTarget.phi = 1.05;
-  camSphTarget.dist = 170;
+  camSphTarget.phi = 1.25;
+  camSphTarget.dist = 26;
 }
 
 function topView() {
@@ -1533,7 +1533,7 @@ function focusOnDevice(devId) {
   const mesh = deviceMeshes[devId];
   if (!mesh) return;
   cameraTarget.copy(mesh.position);
-  camSphTarget.dist = Math.max(25, Math.min(camSphTarget.dist, 45));
+  camSphTarget.dist = Math.max(14, Math.min(camSphTarget.dist, 40));
 }
 
 function checkWebGL() {
@@ -1548,9 +1548,9 @@ function initScene() {
   scene.fog = new THREE.Fog(0x87b8e6, 180, 520);
 
   camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 500);
-  camera.position.set(0, 90, 140);
-  camera.lookAt(0,0,0);
-  cameraTarget.set(0,0,0);
+  camera.position.set(0, 12, -22);
+  camera.lookAt(0,0,-48);
+  cameraTarget.set(0,0,-48);
   updateCameraSpherical();
 
   renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'low-power'});
