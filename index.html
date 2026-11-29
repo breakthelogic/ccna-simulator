@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCNA 3D Network Engineer Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0e1a;color:#e0e8f0;font-family:'Courier New',monospace;overflow:hidden;width:100vw;height:100vh}
+#canvas-container{position:fixed;top:0;left:0;width:100%;height:100%}
+#canvas-container canvas{display:block}
+
+/* TOP BAR */
+#topbar{position:fixed;top:0;left:0;right:0;height:48px;background:linear-gradient(135deg,rgba(10,20,40,0.95),rgba(5,15,30,0.95));border-bottom:1px solid #1a3a6a;display:flex;align-items:center;padding:0 16px;gap:16px;z-index:100;backdrop-filter:blur(8px)}
+#topbar .logo{font-size:14px;font-weight:700;color:#4af;letter-spacing:2px;white-space:nowrap}
+#topbar .sep{width:1px;height:28px;background:#1a3a6a}
+#xp-bar-wrap{display:flex;align-items:center;gap:8px;flex:1}
+#level-badge{background:#1a3a6a;border:1px solid #4af;border-radius:4px;padding:2px 8px;font-size:11px;color:#4af;white-space:nowrap}
+#xp-bar{flex:1;max-width:200px;height:8px;background:#0a1a2a;border-radius:4px;overflow:hidden;border:1px solid #1a3a6a}
+#xp-fill{height:100%;background:linear-gradient(90deg,#0af,#4af);border-radius:4px;transition:width 0.5s}
+#xp-text{font-size:10px;color:#8aab}
+#chapter-info{font-size:11px;color:#8ab;text-align:center;flex:1}
+#topbar-btns{display:flex;gap:8px}
+.topbtn{background:rgba(26,58,106,0.6);border:1px solid #1a3a6a;color:#8ab;padding:4px 10px;border-radius:4px;font-size:11px;cursor:pointer;transition:all 0.2s;font-family:inherit}
+.topbtn:hover{background:#1a3a6a;color:#4af}
+
+/* TASK HUD - LEFT */
+#task-hud{position:fixed;top:60px;left:12px;width:300px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:14px;z-index:90;backdrop-filter:blur(8px)}
+#task-hud .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;border-bottom:1px solid #1a3a6a;padding-bottom:6px}
+#task-num{font-size:12px;color:#fa0;font-weight:700;margin-bottom:4px}
+#task-en{font-size:12px;color:#cde;line-height:1.5;margin-bottom:8px}
+#task-bn{font-size:12px;color:#acd;line-height:1.6;margin-bottom:10px;border-top:1px solid #1a2a3a;padding-top:8px}
+#task-status{font-size:11px;padding:6px 10px;border-radius:4px;background:#0a1a2a;border:1px solid #1a3a6a;color:#8ab}
+#task-status.success{background:rgba(0,100,40,0.3);border-color:#0a4;color:#0f6}
+#task-status.error{background:rgba(100,20,20,0.3);border-color:#a44;color:#f88}
+#hint-btn{margin-top:8px;width:100%;background:rgba(26,58,106,0.4);border:1px solid #1a3a6a;color:#8ab;padding:5px;border-radius:4px;font-size:11px;cursor:pointer;font-family:inherit}
+#hint-btn:hover{background:#1a3a6a;color:#4af}
+#hint-text{margin-top:6px;font-size:11px;color:#fa0;display:none;line-height:1.5}
+
+/* PROGRESS - LEFT BOTTOM */
+#progress-panel{position:fixed;bottom:160px;left:12px;width:300px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:12px;z-index:90;backdrop-filter:blur(8px)}
+#progress-panel .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.ch-row{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:11px}
+.ch-dot{width:8px;height:8px;border-radius:50%;border:1px solid #1a3a6a;flex-shrink:0}
+.ch-dot.done{background:#0a6;border-color:#0a6}
+.ch-dot.active{background:#4af;border-color:#4af}
+.ch-dot.locked{background:#0a1020}
+.ch-name{color:#7ab;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-name.active{color:#4af;font-weight:700}
+
+/* DEVICE PANEL - RIGHT */
+#device-panel{position:fixed;top:60px;right:12px;width:280px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:14px;z-index:90;backdrop-filter:blur(8px);display:none}
+#device-panel .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;border-bottom:1px solid #1a3a6a;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+#device-close{cursor:pointer;color:#8ab;font-size:14px;line-height:1}
+#dev-name{font-size:14px;color:#4af;font-weight:700;margin-bottom:4px}
+#dev-type{font-size:11px;color:#8ab;margin-bottom:10px}
+#dev-interfaces{font-size:11px;color:#cde;line-height:1.8}
+#dev-interfaces .iface{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid rgba(26,58,106,0.3)}
+#dev-interfaces .iface .iname{color:#4af;min-width:70px}
+#dev-interfaces .iface .istatus{font-size:10px;padding:1px 6px;border-radius:3px}
+.istatus.up{background:rgba(0,80,20,0.4);color:#0d6;border:1px solid #0a4}
+.istatus.down{background:rgba(80,10,10,0.4);color:#d44;border:1px solid #a22}
+#open-cli-btn{margin-top:10px;width:100%;background:linear-gradient(135deg,#0a2a5a,#1a3a7a);border:1px solid #2a5aaa;color:#4af;padding:7px;border-radius:4px;font-size:12px;cursor:pointer;font-weight:700;font-family:inherit}
+#open-cli-btn:hover{background:linear-gradient(135deg,#1a3a7a,#2a4a9a)}
+#connect-cable-btn{margin-top:6px;width:100%;background:rgba(26,58,106,0.4);border:1px solid #1a3a6a;color:#8ab;padding:6px;border-radius:4px;font-size:11px;cursor:pointer;font-family:inherit}
+#connect-cable-btn:hover{background:#1a3a6a;color:#4af}
+
+/* CLI TERMINAL */
+#cli-overlay{position:fixed;bottom:0;left:0;right:0;height:280px;background:rgba(2,8,18,0.97);border-top:2px solid #1a4a8a;z-index:200;display:none;flex-direction:column}
+#cli-header{padding:6px 14px;background:rgba(10,25,55,0.9);border-bottom:1px solid #1a3a6a;display:flex;align-items:center;justify-content:space-between}
+#cli-device-name{font-size:12px;color:#4af;font-weight:700}
+#cli-close{cursor:pointer;color:#8ab;font-size:16px;padding:0 4px}
+#cli-output{flex:1;overflow-y:auto;padding:8px 14px;font-size:12px;line-height:1.6;color:#0d8}
+#cli-output .cmd-line{color:#cde}
+#cli-output .err-line{color:#f66}
+#cli-output .info-line{color:#fa0}
+#cli-output .ok-line{color:#0d6}
+#cli-input-wrap{display:flex;padding:6px 14px;border-top:1px solid #1a2a3a;gap:8px;align-items:center}
+#cli-prompt{color:#4af;font-size:12px;white-space:nowrap}
+#cli-input{flex:1;background:transparent;border:none;color:#0d8;font-family:'Courier New',monospace;font-size:12px;outline:none;caret-color:#4af}
+
+/* MINIMAP */
+#minimap{position:fixed;bottom:160px;right:12px;width:160px;height:160px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;overflow:hidden;z-index:90}
+#minimap-canvas{width:100%;height:100%}
+#minimap-label{position:absolute;top:4px;left:6px;font-size:9px;color:#4af;letter-spacing:1px}
+
+/* PACKET MONITOR */
+#packet-monitor{position:fixed;bottom:12px;left:12px;width:300px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:10px;z-index:90;backdrop-filter:blur(8px)}
+#packet-monitor .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+#packet-log{font-size:10px;color:#6ab;line-height:1.6;max-height:70px;overflow-y:auto}
+#packet-log .pkt{color:#0af}
+#packet-log .pkt-ok{color:#0a6}
+#packet-log .pkt-fail{color:#a40}
+
+/* MINIMAP bottom */
+#minimap{bottom:12px}
+
+/* SUCCESS OVERLAY */
+#success-overlay{position:fixed;inset:0;background:rgba(0,30,10,0.4);z-index:300;display:none;align-items:center;justify-content:center;pointer-events:none}
+#success-box{background:rgba(0,60,20,0.95);border:2px solid #0a6;border-radius:12px;padding:30px 50px;text-align:center;animation:popIn 0.4s ease}
+@keyframes popIn{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
+#success-box .s-icon{font-size:40px;margin-bottom:10px}
+#success-box .s-title{font-size:18px;color:#0d6;font-weight:700;margin-bottom:6px}
+#success-box .s-msg{font-size:13px;color:#8dc}
+
+/* CABLE CONNECT MODE */
+#cable-mode-banner{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(200,100,0,0.9);border:1px solid #fa0;border-radius:6px;padding:8px 20px;font-size:12px;color:#ff0;z-index:150;display:none}
+
+/* SETTINGS / INFO MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:400;display:none;align-items:center;justify-content:center}
+#modal-box{background:#060f20;border:1px solid #1a4a8a;border-radius:10px;padding:24px;width:400px;max-width:90vw;max-height:80vh;overflow-y:auto}
+#modal-box h2{color:#4af;font-size:16px;margin-bottom:16px;border-bottom:1px solid #1a3a6a;padding-bottom:10px}
+#modal-box p,#modal-box li{font-size:12px;color:#8ab;line-height:1.7;margin-bottom:6px}
+#modal-box h3{color:#fa0;font-size:13px;margin:12px 0 6px}
+#modal-close{margin-top:16px;width:100%;background:#1a3a6a;border:1px solid #2a5aaa;color:#4af;padding:8px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px}
+.modal-key{background:#0a1a2a;border:1px solid #1a3a6a;padding:1px 6px;border-radius:3px;color:#fa0;font-size:11px}
+
+/* WEBGL FALLBACK */
+#webgl-fallback{position:fixed;inset:0;background:#0a0e1a;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:999}
+#webgl-fallback h2{color:#f44;font-size:20px}
+#webgl-fallback p{color:#8ab;font-size:13px;text-align:center;max-width:400px}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#0a1020}
+::-webkit-scrollbar-thumb{background:#1a3a6a;border-radius:2px}
+
+/* TOPOLOGY */
+#topology-panel{position:fixed;top:60px;left:50%;transform:translateX(-50%);width:220px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:12px;z-index:90;backdrop-filter:blur(8px);display:none}
+#topology-panel .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+#topo-canvas{width:100%;height:140px;background:#020810;border-radius:4px}
+
+/* LANGUAGE TOGGLE */
+.lang-btn{border-color:#2a5aaa;color:#4af;font-weight:700}
+body.lang-bn{font-family:'Noto Sans Bengali','Hind Siliguri','SolaimanLipi','Courier New',sans-serif}
+body.lang-bn #cli-input,body.lang-bn #cli-output,body.lang-bn #cli-prompt,body.lang-bn #cli-device-name{font-family:'Courier New',monospace}
+body.lang-bn #task-en{display:none}
+body:not(.lang-bn) #task-bn{display:none}
+body.lang-bn #task-bn{font-size:13px}
+body.lang-bn #modal-content-en{display:none}
+body:not(.lang-bn) #modal-content-bn{display:none}
+
+/* MOBILE / RESPONSIVE */
+@media(max-width:900px){
+#task-hud{width:250px;padding:10px}
+#progress-panel{width:250px}
+#device-panel{width:240px}
+#minimap{width:110px;height:110px}
+#packet-monitor{width:250px}
+}
+@media(max-width:640px){
+#topbar{height:auto;min-height:48px;flex-wrap:wrap;padding:6px 10px;gap:8px}
+#chapter-info{display:none}
+#xp-bar{max-width:110px}
+#task-hud{width:calc(100vw - 24px);max-width:360px;top:64px}
+#progress-panel,#minimap,#packet-monitor{display:none}
+#device-panel{width:calc(100vw - 24px);max-width:320px}
+.topbtn{padding:7px 12px;font-size:12px}
+#cli-overlay{height:45vh}
+#modal-box{width:92vw}
+#hint-btn,#open-cli-btn,#connect-cable-btn{padding:9px;font-size:13px}
+}
+
+/* LOADING */
+#loading-screen{position:fixed;inset:0;background:#0a0e1a;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#loading-screen h2{color:#4af;font-size:22px;letter-spacing:3px}
+#loading-bar{width:300px;height:4px;background:#0a1a2a;border-radius:2px;overflow:hidden;border:1px solid #1a3a6a}
+#loading-fill{height:100%;background:linear-gradient(90deg,#0af,#4af);border-radius:2px;width:0%;transition:width 0.3s}
+#loading-text{font-size:12px;color:#4af}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div style="font-size:28px">🌐</div>
+  <h2>CCNA SIMULATOR</h2>
+  <div id="loading-bar"><div id="loading-fill"></div></div>
+  <div id="loading-text" data-i18n="loadingInit">Initializing 3D World...</div>
+</div>
+
+<!-- WEBGL FALLBACK -->
+<div id="webgl-fallback">
+  <h2 data-i18n="fallbackTitle">⚠ WebGL Not Available</h2>
+  <p data-i18n="fallbackMsg">Your browser does not support WebGL, which is required for the 3D world. Please use a modern browser like Chrome, Firefox, or Edge with hardware acceleration enabled.</p>
+</div>
+
+<!-- MAIN 3D CANVAS -->
+<div id="canvas-container"></div>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">⬡ CCNA SIM</div>
+  <div class="sep"></div>
+  <div id="xp-bar-wrap">
+    <div id="level-badge">LV 1</div>
+    <div id="xp-bar"><div id="xp-fill" style="width:0%"></div></div>
+    <div id="xp-text">0 / 100 XP</div>
+  </div>
+  <div class="sep"></div>
+  <div id="chapter-info">Chapter 1 — Network Fundamentals</div>
+  <div class="sep"></div>
+  <div id="topbar-btns">
+    <button class="topbtn lang-btn" id="lang-btn" onclick="toggleLanguage()" title="Change Language / ভাষা পরিবর্তন করুন">বাংলা</button>
+    <button class="topbtn" id="btn-topology" onclick="showTopology()" data-i18n="btnTopology">Topology</button>
+    <button class="topbtn" id="btn-controls" onclick="showSettings()" data-i18n="btnControls">Controls</button>
+    <button class="topbtn" id="btn-reset" onclick="resetProgress()" data-i18n="btnReset">Reset</button>
+  </div>
+</div>
+
+<!-- TASK HUD -->
+<div id="task-hud">
+  <div class="hud-title" data-i18n="hudTask">📋 Current Task</div>
+  <div id="task-num">TASK 01</div>
+  <div id="task-en">Loading task...</div>
+  <div id="task-bn">টাস্ক লোড হচ্ছে...</div>
+  <div id="task-status" data-i18n="waiting">Waiting for action...</div>
+  <button id="hint-btn" onclick="showHint()" data-i18n="hintBtn">💡 Show Hint</button>
+  <div id="hint-text"></div>
+</div>
+
+<!-- PROGRESS PANEL -->
+<div id="progress-panel">
+  <div class="hud-title" data-i18n="hudProgress">📊 Progress</div>
+  <div id="chapter-list"></div>
+</div>
+
+<!-- DEVICE PANEL -->
+<div id="device-panel">
+  <div class="hud-title">
+    <span data-i18n="devInfo">DEVICE INFO</span>
+    <span id="device-close" onclick="closeDevicePanel()">✕</span>
+  </div>
+  <div id="dev-name">—</div>
+  <div id="dev-type">—</div>
+  <div id="dev-interfaces"></div>
+  <button id="open-cli-btn" onclick="openCLI()" data-i18n="devOpenCli">▶ Open CLI Terminal</button>
+  <button id="connect-cable-btn" onclick="startCableConnect()" data-i18n="devConnectCable">🔗 Connect Cable</button>
+</div>
+
+<!-- CABLE MODE BANNER -->
+<div id="cable-mode-banner" data-i18n="cableBanner">🔗 Cable Mode: Select destination device — Press ESC to cancel</div>
+
+<!-- TOPOLOGY PANEL -->
+<div id="topology-panel">
+  <div class="hud-title" data-i18n="topoTitle">Network Topology</div>
+  <canvas id="topo-canvas" width="200" height="140"></canvas>
+</div>
+
+<!-- CLI TERMINAL -->
+<div id="cli-overlay">
+  <div id="cli-header">
+    <div id="cli-device-name">Router#</div>
+    <div id="cli-close" onclick="closeCLI()" data-i18n="cliClose">✕ Close</div>
+  </div>
+  <div id="cli-output"></div>
+  <div id="cli-input-wrap">
+    <div id="cli-prompt">Router></div>
+    <input id="cli-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type command here...">
+  </div>
+</div>
+
+<!-- MINIMAP -->
+<div id="minimap">
+  <canvas id="minimap-canvas" width="160" height="160"></canvas>
+  <div id="minimap-label" data-i18n="mapLabel">MAP</div>
+</div>
+
+<!-- PACKET MONITOR -->
+<div id="packet-monitor">
+  <div class="hud-title" data-i18n="pktTitle">📦 Packet Monitor</div>
+  <div id="packet-log"><div class="pkt" data-i18n="pktWaiting">— Waiting for traffic —</div></div>
+</div>
+
+<!-- SUCCESS OVERLAY -->
+<div id="success-overlay">
+  <div id="success-box">
+    <div class="s-icon">✅</div>
+    <div class="s-title" data-i18n="successTitle">Task Complete!</div>
+    <div class="s-msg" id="success-msg">Well done!</div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal-box">
+    <div id="modal-content-en">
+    <h2>🎮 Controls & Info</h2>
+    <h3>Camera Controls</h3>
+    <p><span class="modal-key">Left Drag</span> Rotate view &nbsp; <span class="modal-key">Right Drag</span> Pan</p>
+    <p><span class="modal-key">Scroll</span> Zoom in/out</p>
+    <p><span class="modal-key">W A S D</span> or <span class="modal-key">↑ ↓ ← →</span> Move camera</p>
+    <p><span class="modal-key">Double Click</span> Focus on device</p>
+    <h3>Touch (Mobile / Tablet)</h3>
+    <p><span class="modal-key">1 Finger Drag</span> Rotate view</p>
+    <p><span class="modal-key">2 Finger Pinch</span> Zoom in/out</p>
+    <p><span class="modal-key">Tap</span> Select device &nbsp; <span class="modal-key">Double Tap</span> Focus on device</p>
+    <h3>Interactions</h3>
+    <p><span class="modal-key">Left Click</span> Select device / inspect</p>
+    <p><span class="modal-key">ESC</span> Cancel cable mode / close panel</p>
+    <h3>CLI Terminal</h3>
+    <p><span class="modal-key">↑ ↓</span> Command history &nbsp; <span class="modal-key">Tab</span> Autocomplete</p>
+    <p><span class="modal-key">Ctrl+C</span> Cancel / return to prompt</p>
+    <h3>Requirements</h3>
+    <p>⚠ Requires internet to load Three.js from CDN (cdnjs.cloudflare.com). Progress is saved locally in your browser.</p>
+    <h3>Supported CLI Commands</h3>
+    <p>enable, configure terminal, hostname, interface, ip address, no shutdown, shutdown, show running-config, show ip interface brief, show interfaces, show vlan brief, show mac address-table, show ip route, show arp, ping, traceroute, vlan, switchport mode, switchport access vlan, ip route, router ospf, router rip, ip dhcp pool, access-list, write memory</p>
+    </div>
+    <div id="modal-content-bn">
+    <h2>🎮 কন্ট্রোল ও তথ্য</h2>
+    <h3>ক্যামেরা নিয়ন্ত্রণ</h3>
+    <p><span class="modal-key">বাম ড্র্যাগ</span> ভিউ ঘোরাও &nbsp; <span class="modal-key">ডান ড্র্যাগ</span> প্যান</p>
+    <p><span class="modal-key">স্ক্রল</span> জুম ইন/আউট</p>
+    <p><span class="modal-key">W A S D</span> অথবা <span class="modal-key">↑ ↓ ← →</span> ক্যামেরা সরাও</p>
+    <p><span class="modal-key">ডাবল ক্লিক</span> ডিভাইসে ফোকাস করো</p>
+    <h3>টাচ (মোবাইল / ট্যাব)</h3>
+    <p><span class="modal-key">১ আঙুল ড্র্যাগ</span> ভিউ ঘোরাও</p>
+    <p><span class="modal-key">২ আঙুল পিঞ্চ</span> জুম ইন/আউট</p>
+    <p><span class="modal-key">ট্যাপ</span> ডিভাইস নির্বাচন &nbsp; <span class="modal-key">ডাবল ট্যাপ</span> ডিভাইসে ফোকাস</p>
+    <h3>ইন্টারঅ্যাকশন</h3>
+    <p><span class="modal-key">বাম ক্লিক</span> ডিভাইস নির্বাচন / পরীক্ষা করো</p>
+    <p><span class="modal-key">ESC</span> ক্যাবল মোড বাতিল / প্যানেল বন্ধ</p>
+    <h3>CLI টার্মিনাল</h3>
+    <p><span class="modal-key">↑ ↓</span> কমান্ড হিস্টোরি &nbsp; <span class="modal-key">Tab</span> অটোকমপ্লিট</p>
+    <p><span class="modal-key">Ctrl+C</span> বাতিল / প্রম্পটে ফিরে যাও</p>
+    <h3>প্রয়োজনীয়তা</h3>
+    <p>⚠ Three.js CDN (cdnjs.cloudflare.com) থেকে লোড হওয়ার জন্য ইন্টারনেট প্রয়োজন। তোমার অগ্রগতি ব্রাউজারেই সংরক্ষিত থাকে।</p>
+    <h3>CLI কমান্ড লিস্ট</h3>
+    <p>enable, configure terminal, hostname, interface, ip address, no shutdown, shutdown, show running-config, show ip interface brief, show interfaces, show vlan brief, show mac address-table, show ip route, show arp, ping, traceroute, vlan, switchport mode, switchport access vlan, ip route, router ospf, router rip, ip dhcp pool, access-list, write memory</p>
+    </div>
+    <button id="modal-close" onclick="closeModal()" data-i18n="mClose">Close</button>
+  </div>
+</div>
+
+<!-- Apply saved language early -->
+<script>
+(function(){
+  var L='bn';
+  try{ L = localStorage.getItem('ccna_sim_lang') || 'bn'; }catch(e){}
+  if(L==='bn'){
+    document.documentElement.lang='bn';
+    document.body.classList.add('lang-bn');
+    var lt=document.getElementById('loading-text');
+    if(lt) lt.textContent='3D জগৎ চালু হচ্ছে...';
+    var lb=document.getElementById('lang-btn');
+    if(lb) lb.textContent='EN';
+  }
+})();
+</script>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+'use strict';
+
+// ============================================================
+// LANGUAGE / i18n — English + বাংলা
+// ============================================================
+let LANG = 'bn';
+try { LANG = localStorage.getItem('ccna_sim_lang') || 'bn'; } catch(e) { LANG = 'bn'; }
+
+const I18N = {
+  loadingInit: {en:'Initializing 3D World...', bn:'3D জগৎ চালু হচ্ছে...'},
+  fallbackTitle: {en:'⚠ WebGL Not Available', bn:'⚠ WebGL সাপোর্ট নেই'},
+  fallbackMsg: {en:'Your browser does not support WebGL, which is required for the 3D world. Please use a modern browser like Chrome, Firefox, or Edge with hardware acceleration enabled.', bn:'আপনার ব্রাউজারে WebGL সাপোর্ট নেই, যা 3D জগতের জন্য প্রয়োজন। অনুগ্রহ করে হার্ডওয়্যার অ্যাক্সিলারেশন চালু করে Chrome, Firefox বা Edge-এর মতো আধুনিক ব্রাউজার ব্যবহার করুন।'},
+  btnTopology: {en:'Topology', bn:'টপোলজি'},
+  btnControls: {en:'Controls', bn:'কন্ট্রোল'},
+  btnReset: {en:'Reset', bn:'রিসেট'},
+  hudTask: {en:'📋 Current Task', bn:'📋 বর্তমান টাস্ক'},
+  waiting: {en:'Waiting for action...', bn:'অ্যাকশনের অপেক্ষায়...'},
+  hintBtn: {en:'💡 Show Hint', bn:'💡 ইঙ্গিত দেখাও'},
+  hudProgress: {en:'📊 Progress', bn:'📊 অগ্রগতি'},
+  devInfo: {en:'DEVICE INFO', bn:'ডিভাইস তথ্য'},
+  devOpenCli: {en:'▶ Open CLI Terminal', bn:'▶ CLI টার্মিনাল খুলুন'},
+  devConnectCable: {en:'🔗 Connect Cable', bn:'🔗 ক্যাবল সংযোগ করুন'},
+  cableBanner: {en:'🔗 Cable Mode: Select destination device — Press ESC to cancel', bn:'🔗 ক্যাবল মোড: গন্তব্য ডিভাইসে ক্লিক করুন — বাতিল করতে ESC চাপুন'},
+  topoTitle: {en:'Network Topology', bn:'নেটওয়ার্ক টপোলজি'},
+  cliClose: {en:'✕ Close', bn:'✕ বন্ধ করুন'},
+  cliPlaceholder: {en:'Type command here...', bn:'এখানে কমান্ড টাইপ করুন...'},
+  mapLabel: {en:'MAP', bn:'ম্যাপ'},
+  pktTitle: {en:'📦 Packet Monitor', bn:'📦 প্যাকেট মনিটর'},
+  pktWaiting: {en:'— Waiting for traffic —', bn:'— ট্রাফিকের অপেক্ষায় —'},
+  pktSuccess: {en:'SUCCESS', bn:'সফল'},
+  pktFailed: {en:'FAILED', bn:'ব্যর্থ'},
+  successTitle: {en:'Task Complete!', bn:'টাস্ক সম্পন্ন!'},
+  taskComplete: {en:'+{xp} XP — Task complete! Well done!', bn:'+{xp} XP — টাস্ক সম্পন্ন! খুব সুন্দর!'},
+  allChapters: {en:'🎉 All Chapters Complete!', bn:'🎉 সব অধ্যায় সম্পন্ন!'},
+  allDoneTitle: {en:'🏆 ALL COMPLETE', bn:'🏆 সব সম্পন্ন'},
+  allDoneMsg: {en:'Congratulations! You have completed all CCNA chapters.', bn:'অভিনন্দন! আপনি সব CCNA অধ্যায় সম্পন্ন করেছেন।'},
+  allDoneStatus: {en:'✓ All done!', bn:'✓ সব সম্পন্ন!'},
+  chapter: {en:'Chapter', bn:'অধ্যায়'},
+  resetConfirm: {en:'Reset all progress? This cannot be undone.', bn:'সব অগ্রগতি রিসেট করবেন? এটি আর ফেরানো যাবে না।'},
+  mClose: {en:'Close', bn:'বন্ধ করুন'},
+};
+
+function t(key) {
+  const e = I18N[key];
+  if (!e) return key;
+  return e[LANG] || e.en;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = LANG === 'bn' ? 'bn' : 'en';
+  document.body.classList.toggle('lang-bn', LANG === 'bn');
+  const lb = document.getElementById('lang-btn');
+  if (lb) lb.textContent = LANG === 'bn' ? 'EN' : 'বাংলা';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = I18N[el.getAttribute('data-i18n')];
+    if (v) el.textContent = v[LANG] || v.en;
+  });
+  const cliInput = document.getElementById('cli-input');
+  if (cliInput) cliInput.placeholder = t('cliPlaceholder');
+  if (typeof updateTaskHUD === 'function') updateTaskHUD();
+  if (typeof updateChapterList === 'function') updateChapterList();
+  if (typeof updateChapterInfo === 'function') updateChapterInfo();
+  try { localStorage.setItem('ccna_sim_lang', LANG); } catch(e) {}
+}
+
+function toggleLanguage() {
+  LANG = LANG === 'bn' ? 'en' : 'bn';
+  applyLanguage();
+}
+
+// ============================================================
+// NETWORK STATE ENGINE
+// ============================================================
+const NetworkState = {
+  devices: {},
+  links: [],
+  
+  addDevice(id, type, hostname, pos) {
+    this.devices[id] = {
+      id, type, hostname, pos,
+      interfaces: {},
+      routingTable: [],
+      macTable: {},
+      arpTable: {},
+      vlans: type === 'switch' ? {1:{name:'default',ports:[]}} : {},
+      dhcpPools: {},
+      aclRules: [],
+      portSecurity: {},
+      ospfConfig: null,
+      ripConfig: null,
+      natConfig: null,
+    };
+    return this.devices[id];
+  },
+
+  addInterface(devId, name, opts={}) {
+    const dev = this.devices[devId];
+    if (!dev) return;
+    dev.interfaces[name] = {
+      name,
+      ipAddress: opts.ip || '',
+      mask: opts.mask || '',
+      status: opts.status || 'down',
+      vlanMode: opts.vlanMode || null,
+      vlanId: opts.vlanId || 1,
+      trunkVlans: opts.trunkVlans || [],
+      connectedTo: null,
+    };
+  },
+
+  addLink(devA, portA, devB, portB, type='ethernet') {
+    const existing = this.links.find(l =>
+      (l.devA===devA&&l.portA===portA)||(l.devB===devB&&l.portB===portB)||
+      (l.devA===devB&&l.portA===portB)||(l.devB===devA&&l.portB===portA)
+    );
+    if (existing) return false;
+    this.links.push({devA, portA, devB, portB, type, id: this.links.length});
+    // mark interfaces connected
+    if (this.devices[devA]?.interfaces[portA])
+      this.devices[devA].interfaces[portA].connectedTo = {dev:devB, port:portB};
+    if (this.devices[devB]?.interfaces[portB])
+      this.devices[devB].interfaces[portB].connectedTo = {dev:devA, port:portA};
+    return true;
+  },
+
+  getLink(devA, devB) {
+    return this.links.find(l =>
+      (l.devA===devA&&l.devB===devB)||(l.devA===devB&&l.devB===devA)
+    );
+  },
+
+  // Find route from src IP to dst IP
+  findRoute(srcDevId, dstIp) {
+    const path = [];
+    let current = srcDevId;
+    const visited = new Set();
+    
+    for (let hop=0; hop<15; hop++) {
+      if (visited.has(current)) return {success:false, path, reason:'Loop detected'};
+      visited.add(current);
+      path.push(current);
+      
+      const dev = this.devices[current];
+      if (!dev) return {success:false, path, reason:'Device not found'};
+      
+      // Check if dstIp is directly reachable on any interface
+      for (const iname in dev.interfaces) {
+        const iface = dev.interfaces[iname];
+        if (iface.status!=='up' || !iface.ipAddress) continue;
+        if (sameSubnet(dstIp, iface.ipAddress, iface.mask)) {
+          path.push('dst:'+dstIp);
+          return {success:true, path};
+        }
+      }
+      
+      // Check routing table
+      let nextHop = null;
+      let bestLen = -1;
+      for (const route of (dev.routingTable||[])) {
+        if (routeMatches(dstIp, route.network, route.mask)) {
+          const len = maskLength(route.mask);
+          if (len > bestLen) { bestLen=len; nextHop=route.nextHop; }
+        }
+      }
+      
+      if (!nextHop) return {success:false, path, reason:'No route to host'};
+      
+      // Find device with that nextHop IP
+      let found = null;
+      for (const id in this.devices) {
+        const d = this.devices[id];
+        for (const iname in d.interfaces) {
+          if (d.interfaces[iname].ipAddress===nextHop) { found=id; break; }
+        }
+        if (found) break;
+      }
+      if (!found) return {success:false, path, reason:'Next hop unreachable'};
+      current = found;
+    }
+    return {success:false, path, reason:'TTL exceeded'};
+  },
+
+  ping(srcDevId, dstIp) {
+    const result = this.findRoute(srcDevId, dstIp);
+    logPacket(srcDevId, dstIp, result.success);
+    return result;
+  }
+};
+
+// IP utilities
+function ipToNum(ip) {
+  const p = ip.split('.');
+  return ((+p[0]<<24)|(+p[1]<<16)|(+p[2]<<8)|(+p[3]))>>>0;
+}
+function maskToNum(mask) {
+  const p = mask.split('.');
+  return ((+p[0]<<24)|(+p[1]<<16)|(+p[2]<<8)|(+p[3]))>>>0;
+}
+function sameSubnet(ip1, ip2, mask) {
+  try {
+    const m = maskToNum(mask);
+    return (ipToNum(ip1)&m)===(ipToNum(ip2)&m);
+  } catch(e){ return false; }
+}
+function routeMatches(ip, net, mask) {
+  try {
+    const m = maskToNum(mask);
+    return (ipToNum(ip)&m)===(ipToNum(net)&m);
+  } catch(e){ return false; }
+}
+function maskLength(mask) {
+  let n = maskToNum(mask), c=0;
+  while(n){ c+=(n&1); n>>>=1; }
+  return c;
+}
+
+// ============================================================
+// CURRICULUM
+// ============================================================
+const CHAPTERS = [
+  {
+    id:1, name:'Network Fundamentals',
+    nameBn:'নেটওয়ার্ক ফান্ডামেন্টালস',
+    tasks:[
+      {
+        id:'1-1',
+        title:'TASK 01 — Identify the Router',
+        titleBn:'টাস্ক ০১ — রাউটার শনাক্ত করো',
+        en:'Click on the Router device (R1) in the 3D world to select it.',
+        bn:'3D জগতে Router ডিভাইস (R1)-এ ক্লিক করো এবং সিলেক্ট করো।',
+        hint:'Look for the grey box labeled R1 near the classroom building.',
+        hintBn:'ক্লাসরুম বিল্ডিংয়ের কাছে R1 লেখা ধূসর বাক্সটি খুঁজো।',
+        validate: ()=> selectedDevice && selectedDevice.id==='R1',
+        xp:20
+      },
+      {
+        id:'1-2',
+        title:'TASK 02 — Identify the Switch',
+        titleBn:'টাস্ক ০২ — সুইচ শনাক্ত করো',
+        en:'Click on the Switch device (SW1) to select it.',
+        bn:'Switch ডিভাইস (SW1)-এ ক্লিক করো এবং সিলেক্ট করো।',
+        hint:'SW1 is the flat dark-blue box near the classroom.',
+        hintBn:'SW1 হলো ক্লাসরুমের কাছের সমতল গাঢ় নীল বাক্স।',
+        validate: ()=> selectedDevice && selectedDevice.id==='SW1',
+        xp:20
+      },
+      {
+        id:'1-3',
+        title:'TASK 03 — Identify a PC',
+        titleBn:'টাস্ক ০৩ — PC শনাক্ত করো',
+        en:'Click on PC-1 to inspect it.',
+        bn:'PC-1-এ ক্লিক করো এবং পরীক্ষা করো।',
+        hint:'PC-1 is a small white box near SW1.',
+        hintBn:'PC-1 হলো SW1-এর কাছে ছোট সাদা বাক্স।',
+        validate: ()=> selectedDevice && selectedDevice.id==='PC1',
+        xp:20
+      }
+    ]
+  },
+  {
+    id:2, name:'Network Devices',
+    nameBn:'নেটওয়ার্ক ডিভাইস',
+    tasks:[
+      {
+        id:'2-1',
+        title:'TASK 04 — Connect PC-1 to SW1',
+        titleBn:'টাস্ক ০৪ — PC-1 কে SW1-এর সাথে সংযোগ করো',
+        en:'Connect PC-1 to Switch SW1 using an Ethernet cable. Click PC1 → Connect Cable → click SW1.',
+        bn:'PC-1 থেকে Switch SW1-এ Ethernet cable দিয়ে সংযুক্ত করো। PC1 ক্লিক করো → Connect Cable → SW1 ক্লিক করো।',
+        hint:'Select PC1 first, then click "Connect Cable", then click SW1.',
+        hintBn:'প্রথমে PC1 সিলেক্ট করো, তারপর "Connect Cable"-এ ক্লিক করো, তারপর SW1-এ ক্লিক করো।',
+        validate: ()=> !!NetworkState.getLink('PC1','SW1'),
+        onComplete: ()=>{
+          NetworkState.addLink('PC1','e0','SW1','fa0/1');
+          NetworkState.devices['PC1'].interfaces['e0'].status='up';
+          NetworkState.devices['SW1'].interfaces['fa0/1'].status='up';
+        },
+        xp:30
+      },
+      {
+        id:'2-2',
+        title:'TASK 05 — Connect SW1 to Router R1',
+        titleBn:'টাস্ক ০৫ — SW1 কে R1-এর সাথে সংযোগ করো',
+        en:'Connect Switch SW1 to Router R1 using an Ethernet cable.',
+        bn:'Switch SW1-কে Router R1-এর সাথে Ethernet cable দিয়ে সংযুক্ত করো।',
+        hint:'Select SW1 → Connect Cable → click R1.',
+        hintBn:'SW1 সিলেক্ট করো → Connect Cable → R1-এ ক্লিক করো।',
+        validate: ()=> !!NetworkState.getLink('SW1','R1'),
+        onComplete: ()=>{
+          NetworkState.addLink('SW1','fa0/24','R1','g0/0');
+          NetworkState.devices['SW1'].interfaces['fa0/24'].status='up';
+          NetworkState.devices['R1'].interfaces['g0/0'].status='up';
+        },
+        xp:30
+      }
+    ]
+  },
+  {
+    id:3, name:'OSI & TCP/IP Models',
+    nameBn:'OSI ও TCP/IP মডেল',
+    tasks:[
+      {
+        id:'3-1',
+        title:'TASK 06 — Open R1 CLI',
+        titleBn:'টাস্ক ০৬ — R1 CLI খোলো',
+        en:'Open the CLI terminal for Router R1. Click R1 → "Open CLI Terminal".',
+        bn:'Router R1-এর CLI terminal খোলো। R1 ক্লিক করো → "Open CLI Terminal"।',
+        hint:'Click R1 to select it, then click the green "Open CLI Terminal" button.',
+        hintBn:'R1-এ ক্লিক করে সিলেক্ট করো, তারপর সবুজ "Open CLI Terminal" বাটনে ক্লিক করো।',
+        validate: ()=> cliOpenFor==='R1',
+        xp:20
+      },
+      {
+        id:'3-2',
+        title:'TASK 07 — Enter Privileged Mode',
+        titleBn:'টাস্ক ০৭ — প্রিভিলেজড মোডে প্রবেশ করো',
+        en:'In the R1 CLI, type: enable',
+        bn:'R1 CLI-তে টাইপ করো: enable',
+        hint:'Type "enable" and press Enter. The prompt changes to Router#',
+        hintBn:'"enable" টাইপ করে Enter চাপো। প্রম্পট Router# হয়ে যাবে।',
+        validate: ()=> cliOpenFor==='R1' && getCLIMode('R1')==='privileged',
+        xp:25
+      }
+    ]
+  },
+  {
+    id:4, name:'Ethernet & Cabling',
+    nameBn:'ইথারনেট ও ক্যাবলিং',
+    tasks:[
+      {
+        id:'4-1',
+        title:'TASK 08 — Configure R1 Hostname',
+        titleBn:'টাস্ক ০৮ — R1 হোস্টনেম কনফিগার করো',
+        en:'In R1 CLI: configure terminal → hostname CCNA-R1',
+        bn:'R1 CLI-তে: configure terminal টাইপ করো → তারপর hostname CCNA-R1',
+        hint:'First type "configure terminal" then "hostname CCNA-R1"',
+        hintBn:'প্রথমে "configure terminal" তারপর "hostname CCNA-R1" টাইপ করো।',
+        validate: ()=> NetworkState.devices['R1']?.hostname==='CCNA-R1',
+        xp:30
+      }
+    ]
+  },
+  {
+    id:5, name:'IPv4 Addressing',
+    nameBn:'IPv4 অ্যাড্রেসিং',
+    tasks:[
+      {
+        id:'5-1',
+        title:'TASK 09 — Assign IP to R1 g0/0',
+        titleBn:'টাস্ক ০৯ — R1 g0/0-এ IP অ্যাসাইন করো',
+        en:'Configure R1: interface g0/0 → ip address 192.168.1.1 255.255.255.0 → no shutdown',
+        bn:'R1 configure করো: interface g0/0 → ip address 192.168.1.1 255.255.255.0 → no shutdown',
+        hint:'In R1 CLI (config mode): interface g0/0, then ip address 192.168.1.1 255.255.255.0, then no shutdown',
+        hintBn:'R1 CLI-তে (config মোড): interface g0/0, তারপর ip address 192.168.1.1 255.255.255.0, তারপর no shutdown',
+        validate: ()=>{
+          const iface = NetworkState.devices['R1']?.interfaces['g0/0'];
+          return iface?.ipAddress==='192.168.1.1' && iface?.mask==='255.255.255.0' && iface?.status==='up';
+        },
+        xp:40
+      },
+      {
+        id:'5-2',
+        title:'TASK 10 — Assign IP to PC1',
+        titleBn:'টাস্ক ১০ — PC1-এ IP অ্যাসাইন করো',
+        en:'In PC1 CLI: configure terminal → ip address 192.168.1.10 → ip default-gateway 192.168.1.1',
+        bn:'PC1 CLI-তে: configure terminal → ip address 192.168.1.10 → ip default-gateway 192.168.1.1',
+        hint:'Click PC1, open CLI, type: configure terminal, then ip address 192.168.1.10 255.255.255.0',
+        hintBn:'PC1-এ ক্লিক করো, CLI খোলো, টাইপ করো: configure terminal, তারপর ip address 192.168.1.10 255.255.255.0',
+        validate: ()=>{
+          const iface = NetworkState.devices['PC1']?.interfaces['e0'];
+          return iface?.ipAddress==='192.168.1.10';
+        },
+        xp:40
+      }
+    ]
+  },
+  {
+    id:6, name:'Subnetting',
+    nameBn:'সাবনেটিং',
+    tasks:[
+      {
+        id:'6-1',
+        title:'TASK 11 — Ping R1 from PC1',
+        titleBn:'টাস্ক ১১ — PC1 থেকে R1 পিং করো',
+        en:'From PC1 CLI, ping Router R1: ping 192.168.1.1',
+        bn:'PC1 CLI থেকে Router R1-কে ping করো: ping 192.168.1.1',
+        hint:'Click PC1 → Open CLI → type: ping 192.168.1.1',
+        hintBn:'PC1-এ ক্লিক করো → Open CLI → টাইপ করো: ping 192.168.1.1',
+        validate: ()=> lastPingResult===true,
+        xp:50
+      }
+    ]
+  },
+  {
+    id:7, name:'IPv6 Fundamentals',
+    nameBn:'IPv6 ফান্ডামেন্টালস',
+    tasks:[
+      {
+        id:'7-1',
+        title:'TASK 12 — View R1 Routing Table',
+        titleBn:'টাস্ক ১২ — R1 রাউটিং টেবিল দেখো',
+        en:'In R1 CLI, type: show ip route',
+        bn:'R1 CLI-তে টাইপ করো: show ip route',
+        hint:'Open R1 CLI → type "show ip route"',
+        hintBn:'R1 CLI খোলো → "show ip route" টাইপ করো',
+        validate: ()=> lastCommand==='show ip route' && cliOpenFor==='R1',
+        xp:30
+      }
+    ]
+  },
+  {
+    id:8, name:'Switching',
+    nameBn:'সুইচিং',
+    tasks:[
+      {
+        id:'8-1',
+        title:'TASK 13 — View SW1 MAC Table',
+        titleBn:'টাস্ক ১৩ — SW1 MAC টেবিল দেখো',
+        en:'Open SW1 CLI and type: show mac address-table',
+        bn:'SW1 CLI খোলো এবং টাইপ করো: show mac address-table',
+        hint:'Click SW1 → Open CLI → show mac address-table',
+        hintBn:'SW1-এ ক্লিক করো → Open CLI → show mac address-table',
+        validate: ()=> lastCommand==='show mac address-table' && cliOpenFor==='SW1',
+        xp:30
+      }
+    ]
+  },
+  {
+    id:9, name:'VLANs',
+    nameBn:'VLAN',
+    tasks:[
+      {
+        id:'9-1',
+        title:'TASK 14 — Create VLAN 10',
+        titleBn:'টাস্ক ১৪ — VLAN 10 তৈরি করো',
+        en:'In SW1 CLI: configure terminal → vlan 10 → name SALES',
+        bn:'SW1 CLI-তে: configure terminal → vlan 10 → name SALES',
+        hint:'SW1 CLI → conf t → vlan 10 → name SALES',
+        hintBn:'SW1 CLI → conf t → vlan 10 → name SALES',
+        validate: ()=>{
+          const v = NetworkState.devices['SW1']?.vlans;
+          return v && v[10] && v[10].name==='SALES';
+        },
+        xp:40
+      },
+      {
+        id:'9-2',
+        title:'TASK 15 — Assign Port to VLAN',
+        titleBn:'টাস্ক ১৫ — পোর্ট VLAN-এ অ্যাসাইন করো',
+        en:'In SW1 CLI: interface fa0/1 → switchport mode access → switchport access vlan 10',
+        bn:'SW1 CLI-তে: interface fa0/1 → switchport mode access → switchport access vlan 10',
+        hint:'conf t → interface fa0/1 → switchport mode access → switchport access vlan 10',
+        hintBn:'conf t → interface fa0/1 → switchport mode access → switchport access vlan 10',
+        validate: ()=>{
+          const iface = NetworkState.devices['SW1']?.interfaces['fa0/1'];
+          return iface?.vlanMode==='access' && iface?.vlanId===10;
+        },
+        xp:40
+      }
+    ]
+  },
+  {
+    id:10, name:'Trunking',
+    nameBn:'ট্রাঙ্কিং',
+    tasks:[
+      {
+        id:'10-1',
+        title:'TASK 16 — Set Trunk Port',
+        titleBn:'টাস্ক ১৬ — ট্রাঙ্ক পোর্ট সেট করো',
+        en:'In SW1 CLI: interface fa0/24 → switchport mode trunk',
+        bn:'SW1 CLI-তে: interface fa0/24 → switchport mode trunk',
+        hint:'conf t → interface fa0/24 → switchport mode trunk',
+        hintBn:'conf t → interface fa0/24 → switchport mode trunk',
+        validate: ()=>{
+          const iface = NetworkState.devices['SW1']?.interfaces['fa0/24'];
+          return iface?.vlanMode==='trunk';
+        },
+        xp:40
+      }
+    ]
+  },
+  {
+    id:11, name:'Inter-VLAN Routing',
+    nameBn:'ইন্টার-VLAN রাউটিং',
+    tasks:[
+      {
+        id:'11-1',
+        title:'TASK 17 — Configure Sub-interface',
+        titleBn:'টাস্ক ১৭ — সাব-ইন্টারফেস কনফিগার করো',
+        en:'In R1 CLI: interface g0/0.10 → encapsulation dot1q 10 → ip address 192.168.10.1 255.255.255.0',
+        bn:'R1 CLI-তে: interface g0/0.10 → encapsulation dot1q 10 → ip address 192.168.10.1 255.255.255.0',
+        hint:'R1 CLI → conf t → interface g0/0.10 → encapsulation dot1q 10 → ip address 192.168.10.1 255.255.255.0',
+        hintBn:'R1 CLI → conf t → interface g0/0.10 → encapsulation dot1q 10 → ip address 192.168.10.1 255.255.255.0',
+        validate: ()=>{
+          const iface = NetworkState.devices['R1']?.interfaces['g0/0.10'];
+          return iface && iface.ipAddress==='192.168.10.1';
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:12, name:'Static Routing',
+    nameBn:'স্ট্যাটিক রাউটিং',
+    tasks:[
+      {
+        id:'12-1',
+        title:'TASK 18 — Add Static Route on R1',
+        titleBn:'টাস্ক ১৮ — R1-এ স্ট্যাটিক রাউট যোগ করো',
+        en:'In R1 CLI (global config): ip route 10.0.0.0 255.255.255.0 192.168.1.2',
+        bn:'R1 CLI-তে (global config): ip route 10.0.0.0 255.255.255.0 192.168.1.2',
+        hint:'R1 CLI → conf t → ip route 10.0.0.0 255.255.255.0 192.168.1.2',
+        hintBn:'R1 CLI → conf t → ip route 10.0.0.0 255.255.255.0 192.168.1.2',
+        validate: ()=>{
+          const rt = NetworkState.devices['R1']?.routingTable||[];
+          return rt.some(r=>r.network==='10.0.0.0' && r.nextHop==='192.168.1.2');
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:13, name:'Dynamic Routing (RIP)',
+    nameBn:'ডাইনামিক রাউটিং (RIP)',
+    tasks:[
+      {
+        id:'13-1',
+        title:'TASK 19 — Enable RIP on R1',
+        titleBn:'টাস্ক ১৯ — R1-এ RIP চালু করো',
+        en:'In R1 CLI: router rip → version 2 → network 192.168.1.0',
+        bn:'R1 CLI-তে: router rip → version 2 → network 192.168.1.0',
+        hint:'R1 CLI → conf t → router rip → version 2 → network 192.168.1.0',
+        hintBn:'R1 CLI → conf t → router rip → version 2 → network 192.168.1.0',
+        validate: ()=>{
+          const rip = NetworkState.devices['R1']?.ripConfig;
+          return rip && rip.version===2 && rip.networks.includes('192.168.1.0');
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:14, name:'OSPF',
+    nameBn:'OSPF',
+    tasks:[
+      {
+        id:'14-1',
+        title:'TASK 20 — Enable OSPF on R1',
+        titleBn:'টাস্ক ২০ — R1-এ OSPF চালু করো',
+        en:'In R1 CLI: router ospf 1 → network 192.168.1.0 0.0.0.255 area 0',
+        bn:'R1 CLI-তে: router ospf 1 → network 192.168.1.0 0.0.0.255 area 0',
+        hint:'R1 CLI → conf t → router ospf 1 → network 192.168.1.0 0.0.0.255 area 0',
+        hintBn:'R1 CLI → conf t → router ospf 1 → network 192.168.1.0 0.0.0.255 area 0',
+        validate: ()=>{
+          const ospf = NetworkState.devices['R1']?.ospfConfig;
+          return ospf && ospf.pid===1;
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:15, name:'DHCP',
+    nameBn:'DHCP',
+    tasks:[
+      {
+        id:'15-1',
+        title:'TASK 21 — Create DHCP Pool',
+        titleBn:'টাস্ক ২১ — DHCP পুল তৈরি করো',
+        en:'In R1 CLI: ip dhcp pool LAN → network 192.168.1.0 255.255.255.0 → default-router 192.168.1.1',
+        bn:'R1 CLI-তে: ip dhcp pool LAN → network 192.168.1.0 255.255.255.0 → default-router 192.168.1.1',
+        hint:'R1 CLI → conf t → ip dhcp pool LAN → network 192.168.1.0 255.255.255.0 → default-router 192.168.1.1',
+        hintBn:'R1 CLI → conf t → ip dhcp pool LAN → network 192.168.1.0 255.255.255.0 → default-router 192.168.1.1',
+        validate: ()=>{
+          const pool = NetworkState.devices['R1']?.dhcpPools['LAN'];
+          return pool && pool.network==='192.168.1.0';
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:16, name:'DNS',
+    nameBn:'DNS',
+    tasks:[
+      {
+        id:'16-1',
+        title:'TASK 22 — Configure DNS Server',
+        titleBn:'টাস্ক ২২ — DNS সার্ভার কনফিগার করো',
+        en:'In R1 CLI: ip name-server 8.8.8.8',
+        bn:'R1 CLI-তে: ip name-server 8.8.8.8',
+        hint:'R1 CLI → conf t → ip name-server 8.8.8.8',
+        hintBn:'R1 CLI → conf t → ip name-server 8.8.8.8',
+        validate: ()=>{
+          return NetworkState.devices['R1']?.nameServer==='8.8.8.8';
+        },
+        xp:30
+      }
+    ]
+  },
+  {
+    id:17, name:'NAT',
+    nameBn:'NAT',
+    tasks:[
+      {
+        id:'17-1',
+        title:'TASK 23 — Configure NAT Inside',
+        titleBn:'টাস্ক ২৩ — NAT Inside কনফিগার করো',
+        en:'In R1 CLI: interface g0/0 → ip nat inside',
+        bn:'R1 CLI-তে: interface g0/0 → ip nat inside',
+        hint:'R1 CLI → conf t → interface g0/0 → ip nat inside',
+        hintBn:'R1 CLI → conf t → interface g0/0 → ip nat inside',
+        validate: ()=>{
+          const iface = NetworkState.devices['R1']?.interfaces['g0/0'];
+          return iface?.natRole==='inside';
+        },
+        xp:40
+      }
+    ]
+  },
+  {
+    id:18, name:'ACL',
+    nameBn:'ACL',
+    tasks:[
+      {
+        id:'18-1',
+        title:'TASK 24 — Create Access List',
+        titleBn:'টাস্ক ২৪ — অ্যাক্সেস লিস্ট তৈরি করো',
+        en:'In R1 CLI: access-list 10 permit 192.168.1.0 0.0.0.255',
+        bn:'R1 CLI-তে: access-list 10 permit 192.168.1.0 0.0.0.255',
+        hint:'R1 CLI → conf t → access-list 10 permit 192.168.1.0 0.0.0.255',
+        hintBn:'R1 CLI → conf t → access-list 10 permit 192.168.1.0 0.0.0.255',
+        validate: ()=>{
+          const acl = NetworkState.devices['R1']?.aclRules||[];
+          return acl.some(r=>r.listNum===10 && r.action==='permit');
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:19, name:'STP',
+    nameBn:'STP',
+    tasks:[
+      {
+        id:'19-1',
+        title:'TASK 25 — View Spanning Tree',
+        titleBn:'টাস্ক ২৫ — স্প্যানিং ট্রি দেখো',
+        en:'In SW1 CLI: show spanning-tree',
+        bn:'SW1 CLI-তে: show spanning-tree',
+        hint:'Click SW1 → Open CLI → show spanning-tree',
+        hintBn:'SW1-এ ক্লিক করো → Open CLI → show spanning-tree',
+        validate: ()=> lastCommand==='show spanning-tree' && cliOpenFor==='SW1',
+        xp:30
+      }
+    ]
+  },
+  {
+    id:20, name:'Network Security',
+    nameBn:'নেটওয়ার্ক নিরাপত্তা',
+    tasks:[
+      {
+        id:'20-1',
+        title:'TASK 26 — Enable Port Security',
+        titleBn:'টাস্ক ২৬ — পোর্ট সিকিউরিটি চালু করো',
+        en:'In SW1 CLI: interface fa0/1 → switchport port-security → switchport port-security maximum 1',
+        bn:'SW1 CLI-তে: interface fa0/1 → switchport port-security → switchport port-security maximum 1',
+        hint:'SW1 CLI → conf t → interface fa0/1 → switchport port-security → switchport port-security maximum 1',
+        hintBn:'SW1 CLI → conf t → interface fa0/1 → switchport port-security → switchport port-security maximum 1',
+        validate: ()=>{
+          const ps = NetworkState.devices['SW1']?.portSecurity?.['fa0/1'];
+          return ps && ps.enabled && ps.maximum===1;
+        },
+        xp:50
+      }
+    ]
+  },
+  {
+    id:21, name:'Wireless Networking',
+    nameBn:'ওয়্যারলেস নেটওয়ার্কিং',
+    tasks:[
+      {
+        id:'21-1',
+        title:'TASK 27 — Identify Wireless AP',
+        titleBn:'টাস্ক ২৭ — ওয়্যারলেস AP শনাক্ত করো',
+        en:'Click on the Wireless Access Point (AP1) device in the world.',
+        bn:'3D জগতে Wireless Access Point (AP1) ডিভাইসে ক্লিক করো।',
+        hint:'AP1 is near the university building — look for the white cylindrical device.',
+        hintBn:'AP1 ইউনিভার্সিটি বিল্ডিংয়ের কাছে — সাদা বেলনাকৃতির ডিভাইসটি খুঁজো।',
+        validate: ()=> selectedDevice && selectedDevice.id==='AP1',
+        xp:30
+      }
+    ]
+  },
+  {
+    id:22, name:'Troubleshooting',
+    nameBn:'ট্রাবলশুটিং',
+    tasks:[
+      {
+        id:'22-1',
+        title:'TASK 28 — Troubleshoot with show commands',
+        titleBn:'টাস্ক ২৮ — show কমান্ড দিয়ে ট্রাবলশুট করো',
+        en:'In R1 CLI: show ip interface brief — check interface status.',
+        bn:'R1 CLI-তে: show ip interface brief — interface status চেক করো।',
+        hint:'Click R1 → Open CLI → show ip interface brief',
+        hintBn:'R1-এ ক্লিক করো → Open CLI → show ip interface brief',
+        validate: ()=> lastCommand==='show ip interface brief' && cliOpenFor==='R1',
+        xp:40
+      },
+      {
+        id:'22-2',
+        title:'TASK 29 — Traceroute Test',
+        titleBn:'টাস্ক ২৯ — ট্রেসরাউট টেস্ট',
+        en:'From PC1 CLI: traceroute 192.168.1.1',
+        bn:'PC1 CLI থেকে: traceroute 192.168.1.1',
+        hint:'Click PC1 → Open CLI → traceroute 192.168.1.1',
+        hintBn:'PC1-এ ক্লিক করো → Open CLI → traceroute 192.168.1.1',
+        validate: ()=> lastCommand==='traceroute 192.168.1.1' && cliOpenFor==='PC1',
+        xp:40
+      }
+    ]
+  },
+  {
+    id:23, name:'Final Practical Exam',
+    nameBn:'চূড়ান্ত ব্যবহারিক পরীক্ষা',
+    tasks:[
+      {
+        id:'23-1',
+        title:'FINAL EXAM — Full Configuration',
+        titleBn:'চূড়ান্ত পরীক্ষা — সম্পূর্ণ কনফিগারেশন',
+        en:'Prove your skills: Run show running-config on R1 to display the full configuration.',
+        bn:'আপনার দক্ষতা প্রমাণ করুন: R1-তে show running-config চালান।',
+        hint:'Click R1 → Open CLI → enable → show running-config',
+        hintBn:'R1-এ ক্লিক করো → Open CLI → enable → show running-config',
+        validate: ()=> lastCommand==='show running-config' && cliOpenFor==='R1' && getCLIMode('R1')==='privileged',
+        xp:100
+      }
+    ]
+  }
+];
+
+// ============================================================
+// PROGRESS STATE
+// ============================================================
+let progress = {
+  currentChapter: 0,
+  currentTask: 0,
+  xp: 0,
+  level: 1,
+  completedTasks: [],
+};
+
+function saveProgress() {
+  localStorage.setItem('ccna_sim_v1', JSON.stringify({
+    currentChapter: progress.currentChapter,
+    currentTask: progress.currentTask,
+    xp: progress.xp,
+    level: progress.level,
+    completedTasks: progress.completedTasks,
+    networkDevices: JSON.parse(JSON.stringify(NetworkState.devices)),
+    networkLinks: JSON.parse(JSON.stringify(NetworkState.links)),
+  }));
+}
+
+function loadProgress() {
+  try {
+    const s = localStorage.getItem('ccna_sim_v1');
+    if (!s) return;
+    const d = JSON.parse(s);
+    progress.currentChapter = d.currentChapter||0;
+    progress.currentTask = d.currentTask||0;
+    progress.xp = d.xp||0;
+    progress.level = d.level||1;
+    progress.completedTasks = d.completedTasks||[];
+    if (d.networkDevices) {
+      for (const id in d.networkDevices) {
+        if (NetworkState.devices[id]) {
+          Object.assign(NetworkState.devices[id], d.networkDevices[id]);
+        }
+      }
+    }
+    if (d.networkLinks) {
+      NetworkState.links = d.networkLinks;
+      // Re-apply link connections
+      for (const link of NetworkState.links) {
+        const a = NetworkState.devices[link.devA]?.interfaces[link.portA];
+        const b = NetworkState.devices[link.devB]?.interfaces[link.portB];
+        if (a) a.connectedTo = {dev:link.devB, port:link.portB};
+        if (b) b.connectedTo = {dev:link.devA, port:link.portA};
+      }
+    }
+  } catch(e) { console.warn('Load progress failed',e); }
+}
+
+function resetProgress() {
+  if (!confirm(t('resetConfirm'))) return;
+  localStorage.removeItem('ccna_sim_v1');
+  location.reload();
+}
+
+function getCurrentTask() {
+  const ch = CHAPTERS[progress.currentChapter];
+  if (!ch) return null;
+  return ch.tasks[progress.currentTask];
+}
+
+function awardXP(amount) {
+  progress.xp += amount;
+  const xpPerLevel = 100;
+  while (progress.xp >= progress.level * xpPerLevel) {
+    progress.xp -= progress.level * xpPerLevel;
+    progress.level++;
+  }
+  updateXPBar();
+}
+
+function updateXPBar() {
+  const xpPerLevel = progress.level * 100;
+  const pct = Math.min(100, (progress.xp / xpPerLevel) * 100);
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-text').textContent = progress.xp + ' / ' + xpPerLevel + ' XP';
+  document.getElementById('level-badge').textContent = 'LV ' + progress.level;
+}
+
+// ============================================================
+// TASK VALIDATION LOOP
+// ============================================================
+let taskCheckInterval = null;
+let lastPingResult = null;
+let lastCommand = '';
+let cliOpenFor = null;
+let selectedDevice = null;
+let cableSourceDevice = null;
+let cliModes = {}; // per-device mode
+
+function getCLIMode(devId) {
+  return cliModes[devId] || 'user';
+}
+
+function startTaskValidation() {
+  if (taskCheckInterval) clearInterval(taskCheckInterval);
+  taskCheckInterval = setInterval(checkCurrentTask, 500);
+}
+
+function checkCurrentTask() {
+  const task = getCurrentTask();
+  if (!task) return;
+  
+  try {
+    if (task.validate()) {
+      completeTask(task);
+    }
+  } catch(e) {}
+}
+
+function completeTask(task) {
+  if (progress.completedTasks.includes(task.id)) return;
+  
+  progress.completedTasks.push(task.id);
+  if (task.onComplete) {
+    try { task.onComplete(); } catch(e){}
+  }
+  awardXP(task.xp || 30);
+  
+  showSuccess(t('taskComplete').replace('{xp}', task.xp||30));
+  
+  setTimeout(() => {
+    progress.currentTask++;
+    const ch = CHAPTERS[progress.currentChapter];
+    if (progress.currentTask >= ch.tasks.length) {
+      progress.currentTask = 0;
+      progress.currentChapter++;
+      if (progress.currentChapter >= CHAPTERS.length) {
+        progress.currentChapter = CHAPTERS.length - 1;
+        showTaskHUD(null);
+        document.getElementById('chapter-info').textContent = t('allChapters');
+        saveProgress();
+        return;
+      }
+    }
+    saveProgress();
+    updateTaskHUD();
+    updateChapterList();
+    rebuildCables();
+  }, 2000);
+}
+
+function updateTaskHUD() {
+  const task = getCurrentTask();
+  if (!task) {
+    document.getElementById('task-num').textContent = t('allDoneTitle');
+    document.getElementById('task-en').textContent = 'Congratulations! You have completed all CCNA chapters.';
+    document.getElementById('task-bn').textContent = 'অভিনন্দন! আপনি সব CCNA অধ্যায় সম্পন্ন করেছেন।';
+    document.getElementById('task-status').textContent = t('allDoneStatus');
+    document.getElementById('task-status').className = 'success';
+    return;
+  }
+  document.getElementById('task-num').textContent = LANG==='bn' ? (task.titleBn||task.title) : task.title;
+  document.getElementById('task-en').textContent = task.en;
+  document.getElementById('task-bn').textContent = task.bn;
+  document.getElementById('task-status').textContent = t('waiting');
+  document.getElementById('task-status').className = '';
+  document.getElementById('hint-text').style.display = 'none';
+  
+  updateChapterInfo();
+}
+
+function updateChapterInfo() {
+  const ch = CHAPTERS[progress.currentChapter];
+  const el = document.getElementById('chapter-info');
+  if (!ch || !el) return;
+  const name = LANG==='bn' ? (ch.nameBn||ch.name) : ch.name;
+  el.textContent = `${t('chapter')} ${ch.id} — ${name}`;
+}
+
+function showTaskHUD(msg) {
+  if (msg) document.getElementById('task-status').textContent = msg;
+}
+
+function showHint() {
+  const task = getCurrentTask();
+  if (!task) return;
+  const ht = document.getElementById('hint-text');
+  ht.textContent = '💡 ' + (LANG==='bn' ? (task.hintBn||task.hint) : task.hint);
+  ht.style.display = 'block';
+}
+
+function showSuccess(msg) {
+  const overlay = document.getElementById('success-overlay');
+  document.getElementById('success-msg').textContent = msg;
+  overlay.style.display = 'flex';
+  setTimeout(() => { overlay.style.display = 'none'; }, 2500);
+  
+  // Flash green on canvas
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;background:rgba(0,100,40,0.15);pointer-events:none;z-index:50;animation:fadeOut 1s forwards';
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(), 1000);
+}
+
+function updateChapterList() {
+  const list = document.getElementById('chapter-list');
+  list.innerHTML = '';
+  CHAPTERS.forEach((ch, ci) => {
+    const isActive = ci === progress.currentChapter;
+    const isDone = ci < progress.currentChapter || 
+      ch.tasks.every(t => progress.completedTasks.includes(t.id));
+    const isLocked = ci > progress.currentChapter;
+    
+    const row = document.createElement('div');
+    row.className = 'ch-row';
+    
+    const dot = document.createElement('div');
+    dot.className = 'ch-dot ' + (isDone?'done':isActive?'active':'locked');
+    
+    const name = document.createElement('div');
+    name.className = 'ch-name ' + (isActive?'active':'');
+    const chName = LANG==='bn' ? (ch.nameBn||ch.name) : ch.name;
+    name.textContent = `${ch.id}. ${chName}`;
+    if (isDone) name.style.color = '#0a6';
+    if (isLocked) name.style.color = '#2a4a6a';
+    
+    row.appendChild(dot);
+    row.appendChild(name);
+    list.appendChild(row);
+  });
+}
+
+// ============================================================
+// 3D WORLD
+// ============================================================
+let scene, camera, renderer, raycaster, mouse;
+let deviceMeshes = {}; // id -> mesh
+let cableMeshes = [];
+let animFrameId;
+
+const KEY = {};
+let isDragging = false, lastMouseX=0, lastMouseY=0;
+let mouseButton = -1;
+let cameraTarget = new THREE.Vector3(0,0,0);
+
+function checkWebGL() {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  return !!gl;
+}
+
+function initScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0e1a);
+  scene.fog = new THREE.Fog(0x0a0e1a, 150, 400);
+
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 500);
+  camera.position.set(0, 80, 120);
+  camera.lookAt(0,0,0);
+  cameraTarget.set(0,0,0);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'low-power'});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  renderer.shadowMap.enabled = false;
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  // Lighting
+  const ambient = new THREE.AmbientLight(0x334466, 1.2);
+  scene.add(ambient);
+  const sun = new THREE.DirectionalLight(0x88aaff, 1.4);
+  sun.position.set(50, 100, 60);
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0x224488, 0.6);
+  fill.position.set(-40, 20, -60);
+  scene.add(fill);
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  buildWorld();
+  buildDevices();
+  
+  window.addEventListener('resize', onResize);
+  renderer.domElement.addEventListener('mousedown', onMouseDown);
+  renderer.domElement.addEventListener('mousemove', onMouseMove);
+  renderer.domElement.addEventListener('mouseup', onMouseUp);
+  renderer.domElement.addEventListener('wheel', onWheel, {passive:true});
+  renderer.domElement.addEventListener('dblclick', onDblClick);
+  renderer.domElement.addEventListener('touchstart', onTouchStart, {passive:false});
+  renderer.domElement.addEventListener('touchmove', onTouchMove, {passive:false});
+  renderer.domElement.addEventListener('touchend', onTouchEnd);
+  document.addEventListener('keydown', e=>{ KEY[e.code]=true; handleKeyDown(e); });
+  document.addEventListener('keyup', e=>{ KEY[e.code]=false; });
+
+  document.getElementById('cli-input').addEventListener('keydown', onCLIKey);
+
+  animate();
+}
+
+function buildWorld() {
+  const matGround = new THREE.MeshLambertMaterial({color:0x0d1420});
+  const matRoad = new THREE.MeshLambertMaterial({color:0x1a2030});
+  const matGrass = new THREE.MeshLambertMaterial({color:0x0d1a10});
+  const matBuilding = new THREE.MeshLambertMaterial({color:0x1a2540});
+  const matBuildingB = new THREE.MeshLambertMaterial({color:0x142030});
+  const matBuildingC = new THREE.MeshLambertMaterial({color:0x1a1a2a});
+  const matRoof = new THREE.MeshLambertMaterial({color:0x0a1520});
+  const matWindow = new THREE.MeshLambertMaterial({color:0x4af,emissive:0x112244});
+  const matTree = new THREE.MeshLambertMaterial({color:0x0a3010});
+
+  // Ground plane (large)
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), matGround);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.1;
+  scene.add(ground);
+
+  // Grass areas
+  addGrass(0,0,matGrass);
+
+  // Roads
+  addRoad(0, 0, 200, 8, matRoad, true);   // east-west
+  addRoad(0, 0, 200, 8, matRoad, false);  // north-south
+  addRoad(60, 0, 100, 6, matRoad, true);
+  addRoad(-60, 0, 100, 6, matRoad, true);
+
+  // ---- BUILDINGS ----
+  // 1. CLASSROOM BUILDING (south)
+  addBuilding(0, -60, 30, 12, 20, matBuilding, matRoof, 'CLASSROOM', 0x4af);
+  addWindowGrid(0, -60, 30, 12, 20);
+
+  // 2. CORPORATE OFFICE (northeast)
+  addBuilding(80, 20, 25, 20, 30, matBuildingB, matRoof, 'CORP OFFICE', 0xfa0);
+  addWindowGrid(80, 20, 25, 20, 30);
+
+  // 3. SERVER ROOM (northwest)
+  addBuilding(-80, 20, 20, 10, 25, matBuildingC, matRoof, 'SERVER ROOM', 0x0af);
+  addWindowGrid(-80, 20, 20, 10, 25);
+
+  // 4. DATA CENTER (north)
+  addBuilding(0, 80, 35, 10, 40, matBuilding, matRoof, 'DATA CENTER', 0x8f4);
+
+  // 5. UNIVERSITY CAMPUS (east)
+  addBuilding(120, -20, 30, 14, 25, matBuildingB, matRoof, 'UNIVERSITY', 0xf4a);
+  addWindowGrid(120, -20, 30, 14, 25);
+
+  // 6. NOC (west)
+  addBuilding(-120, -20, 24, 12, 20, matBuildingC, matRoof, 'NOC', 0x0fa);
+
+  // Trees
+  const treePos = [
+    [20,-30],[-20,-30],[40,-50],[-40,-50],
+    [100,40],[110,40],[-100,40],[-110,40],
+    [50,60],[-50,60],[30,100],[-30,100],
+    [150,-10],[-150,-10],[0,-100],[0,-120]
+  ];
+  treePos.forEach(([x,z])=>addTree(x,z,matTree));
+
+  // Street lights
+  addStreetLight(30,-10); addStreetLight(-30,-10);
+  addStreetLight(30,10); addStreetLight(-30,10);
+  addStreetLight(80,-30); addStreetLight(-80,-30);
+}
+
+function addGrass(x,z,mat) {
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(400,400), mat);
+  g.rotation.x=-Math.PI/2; g.position.set(x,0.01,z);
+  scene.add(g);
+}
+
+function addRoad(cx, cz, length, width, mat, horizontal) {
+  const geo = horizontal
+    ? new THREE.BoxGeometry(length, 0.05, width)
+    : new THREE.BoxGeometry(width, 0.05, length);
+  const road = new THREE.Mesh(geo, mat);
+  road.position.set(cx, 0.05, cz);
+  scene.add(road);
+}
+
+function addBuilding(cx, cz, w, h, d, matWall, matRoof, label, labelColor) {
+  // Main walls
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mesh = new THREE.Mesh(geo, matWall);
+  mesh.position.set(cx, h/2, cz);
+  scene.add(mesh);
+  
+  // Roof
+  const roofGeo = new THREE.BoxGeometry(w+0.5, 0.8, d+0.5);
+  const roof = new THREE.Mesh(roofGeo, matRoof);
+  roof.position.set(cx, h+0.4, cz);
+  scene.add(roof);
+
+  // Label sprite
+  addLabel(cx, h+2.5, cz, label, labelColor||0xffffff);
+}
+
+function addWindowGrid(cx, cz, w, h, d) {
+  const matWin = new THREE.MeshLambertMaterial({color:0x224466,emissive:0x112244,emissiveIntensity:0.5});
+  const rows=3, cols=4;
+  const ww=1.5, wh=1.2;
+  for(let r=0;r<rows;r++) {
+    for(let c=0;c<cols;c++) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(ww,wh,0.1), matWin);
+      win.position.set(
+        cx - w/2 + (c+0.7)*(w/cols),
+        2 + r*3.5,
+        cz + d/2 + 0.05
+      );
+      scene.add(win);
+    }
+  }
+}
+
+function addTree(x, z, mat) {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,3,6), new THREE.MeshLambertMaterial({color:0x2a1a0a}));
+  trunk.position.set(x,1.5,z);
+  scene.add(trunk);
+  const top = new THREE.Mesh(new THREE.ConeGeometry(2.5,5,6), mat);
+  top.position.set(x,6,z);
+  scene.add(top);
+}
+
+function addStreetLight(x,z) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,8,6), new THREE.MeshLambertMaterial({color:0x334455}));
+  pole.position.set(x,4,z);
+  scene.add(pole);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.4,8,8), new THREE.MeshLambertMaterial({color:0xffff88,emissive:0xffff22,emissiveIntensity:0.8}));
+  lamp.position.set(x,8.2,z);
+  scene.add(lamp);
+  const light = new THREE.PointLight(0xffff88,0.4,30);
+  light.position.set(x,8,z);
+  scene.add(light);
+}
+
+// Label using sprite / canvas texture
+function addLabel(x, y, z, text, color=0xffffff) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 48;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0)';
+  ctx.fillRect(0,0,256,48);
+  ctx.font = 'bold 20px monospace';
+  ctx.fillStyle = '#' + color.toString(16).padStart(6,'0');
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 128, 30);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({map:tex,transparent:true});
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.set(x,y,z);
+  sprite.scale.set(12,2.3,1);
+  scene.add(sprite);
+}
+
+// ============================================================
+// NETWORK DEVICE 3D MODELS
+// ============================================================
+function buildDevices() {
+  // Setup network state devices first
+  setupNetworkDevices();
+
+  // Create 3D meshes for each device
+  for (const id in NetworkState.devices) {
+    const dev = NetworkState.devices[id];
+    createDeviceMesh(dev);
+  }
+}
+
+function setupNetworkDevices() {
+  // CLASSROOM area devices
+  const R1 = NetworkState.addDevice('R1', 'router', 'Router', {x:5,z:-45});
+  NetworkState.addInterface('R1','g0/0',{ip:'',mask:'',status:'down'});
+  NetworkState.addInterface('R1','g0/1',{ip:'',mask:'',status:'down'});
+  NetworkState.addInterface('R1','g0/2',{ip:'',mask:'',status:'down'});
+  R1.routingTable = [];
+
+  const SW1 = NetworkState.addDevice('SW1', 'switch', 'Switch', {x:-5,z:-45});
+  for(let i=1;i<=24;i++) NetworkState.addInterface('SW1',`fa0/${i}`,{status:'down'});
+  
+  const PC1 = NetworkState.addDevice('PC1', 'pc', 'PC-1', {x:-5,z:-55});
+  NetworkState.addInterface('PC1','e0',{status:'down'});
+  
+  const PC2 = NetworkState.addDevice('PC2', 'pc', 'PC-2', {x:5,z:-55});
+  NetworkState.addInterface('PC2','e0',{status:'down'});
+
+  // CORPORATE OFFICE devices
+  const SW2 = NetworkState.addDevice('SW2', 'switch', 'SW2', {x:70,z:15});
+  for(let i=1;i<=24;i++) NetworkState.addInterface('SW2',`fa0/${i}`,{status:'down'});
+  
+  const PC3 = NetworkState.addDevice('PC3', 'pc', 'PC-3', {x:60,z:5});
+  NetworkState.addInterface('PC3','e0',{status:'down'});
+  
+  const PC4 = NetworkState.addDevice('PC4', 'pc', 'PC-4', {x:70,z:5});
+  NetworkState.addInterface('PC4','e0',{status:'down'});
+  
+  const SRV1 = NetworkState.addDevice('SRV1', 'server', 'Server-1', {x:80,z:5});
+  NetworkState.addInterface('SRV1','e0',{status:'down'});
+
+  // SERVER ROOM
+  const SRV2 = NetworkState.addDevice('SRV2', 'server', 'Server-2', {x:-80,z:15});
+  NetworkState.addInterface('SRV2','e0',{status:'down'});
+  
+  const SRV3 = NetworkState.addDevice('SRV3', 'server', 'Server-3', {x:-75,z:15});
+  NetworkState.addInterface('SRV3','e0',{status:'down'});
+
+  // DATA CENTER
+  const R2 = NetworkState.addDevice('R2', 'router', 'R2', {x:0,z:70});
+  NetworkState.addInterface('R2','g0/0',{status:'down'});
+  NetworkState.addInterface('R2','g0/1',{status:'down'});
+  R2.routingTable = [];
+
+  const SW3 = NetworkState.addDevice('SW3', 'switch-l3', 'L3-SW1', {x:-5,z:75});
+  for(let i=1;i<=24;i++) NetworkState.addInterface('SW3',`fa0/${i}`,{status:'down'});
+  for(let i=0;i<=3;i++) NetworkState.addInterface('SW3',`g0/${i}`,{status:'down'});
+  
+  // UNIVERSITY
+  const R3 = NetworkState.addDevice('R3', 'router', 'R3', {x:115,z:-15});
+  NetworkState.addInterface('R3','g0/0',{status:'down'});
+  NetworkState.addInterface('R3','g0/1',{status:'down'});
+  R3.routingTable = [];
+  
+  const AP1 = NetworkState.addDevice('AP1', 'ap', 'AP-1', {x:120,z:-30});
+  NetworkState.addInterface('AP1','wlan0',{status:'up'});
+  NetworkState.addInterface('AP1','e0',{status:'down'});
+  
+  const LAPTOP1 = NetworkState.addDevice('LAPTOP1', 'laptop', 'Laptop-1', {x:125,z:-25});
+  NetworkState.addInterface('LAPTOP1','wlan0',{status:'down'});
+
+  // NOC
+  const FW1 = NetworkState.addDevice('FW1', 'firewall', 'Firewall', {x:-120,z:-15});
+  NetworkState.addInterface('FW1','e0',{status:'down'});
+  NetworkState.addInterface('FW1','e1',{status:'down'});
+  
+  const NOC_PC = NetworkState.addDevice('NOC1', 'pc', 'NOC-PC', {x:-130,z:-25});
+  NetworkState.addInterface('NOC1','e0',{status:'down'});
+}
+
+const DEVICE_COLORS = {
+  router: 0x223355,
+  switch: 0x1a2a4a,
+  'switch-l3': 0x1a3a3a,
+  pc: 0x2a2a2a,
+  server: 0x1a1a3a,
+  firewall: 0x3a1a1a,
+  ap: 0x2a3a2a,
+  laptop: 0x2a2a2a,
+};
+const DEVICE_EMISSIVE = {
+  router: 0x001133,
+  switch: 0x000a22,
+  'switch-l3': 0x001122,
+  pc: 0x111111,
+  server: 0x000a22,
+  firewall: 0x110000,
+  ap: 0x001100,
+  laptop: 0x111111,
+};
+const DEVICE_SIZE = {
+  router: [4,1,2],
+  switch: [5,0.8,2],
+  'switch-l3': [5,1,2.5],
+  pc: [2,2.5,2],
+  server: [2.5,4,2],
+  firewall: [3.5,1,2],
+  ap: [1.5,0.5,1.5],
+  laptop: [2.5,0.2,2],
+};
+
+function createDeviceMesh(dev) {
+  const type = dev.type;
+  const [w,h,d] = DEVICE_SIZE[type] || [2,2,2];
+  const color = DEVICE_COLORS[type] || 0x222222;
+  const emissive = DEVICE_EMISSIVE[type] || 0x000000;
+
+  const mat = new THREE.MeshLambertMaterial({color, emissive, emissiveIntensity:0.6});
+  const geo = new THREE.BoxGeometry(w,h,d);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(dev.pos.x, h/2 + 0.5, dev.pos.z);
+  mesh.userData.deviceId = dev.id;
+  mesh.userData.deviceType = type;
+
+  // Add LED strip
+  const ledMat = new THREE.MeshLambertMaterial({
+    color: type==='firewall'?0xff2200:type==='ap'?0x00ff88:0x00aaff,
+    emissive: type==='firewall'?0xff2200:type==='ap'?0x00ff88:0x00aaff,
+    emissiveIntensity: 1
+  });
+  const led = new THREE.Mesh(new THREE.BoxGeometry(w-0.2, 0.08, 0.1), ledMat);
+  led.position.set(0, h/2-0.1, d/2+0.01);
+  mesh.add(led);
+
+  // Add label above
+  const labelY = dev.pos.z < 0 ? dev.pos.z : dev.pos.z;
+  addDeviceLabel(mesh, dev.hostname, h+0.5);
+
+  scene.add(mesh);
+  deviceMeshes[dev.id] = mesh;
+
+  return mesh;
+}
+
+function addDeviceLabel(parentMesh, text, yOffset) {
+  const canvas = document.createElement('canvas');
+  canvas.width=128; canvas.height=32;
+  const ctx = canvas.getContext('2d');
+  ctx.font='bold 14px monospace';
+  ctx.fillStyle='#44aaff';
+  ctx.textAlign='center';
+  ctx.fillText(text,64,22);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({map:tex,transparent:true});
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.set(0,yOffset+0.5,0);
+  sprite.scale.set(5,1.25,1);
+  parentMesh.add(sprite);
+}
+
+// ============================================================
+// CABLE RENDERING
+// ============================================================
+function rebuildCables() {
+  cableMeshes.forEach(m=>scene.remove(m));
+  cableMeshes = [];
+
+  for (const link of NetworkState.links) {
+    const devA = NetworkState.devices[link.devA];
+    const devB = NetworkState.devices[link.devB];
+    if (!devA || !devB) continue;
+
+    const meshA = deviceMeshes[link.devA];
+    const meshB = deviceMeshes[link.devB];
+    if (!meshA || !meshB) continue;
+
+    const pA = new THREE.Vector3(meshA.position.x, 0.5, meshA.position.z);
+    const pB = new THREE.Vector3(meshB.position.x, 0.5, meshB.position.z);
+    
+    const mid = new THREE.Vector3().addVectors(pA,pB).multiplyScalar(0.5);
+    mid.y = 0.3;
+
+    const points = [pA, mid, pB];
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const isActive = devA.interfaces[link.portA]?.status==='up' && 
+                     devB.interfaces[link.portB]?.status==='up';
+    const mat = new THREE.LineBasicMaterial({
+      color: isActive ? 0x00ff88 : 0x334455,
+      linewidth: 2
+    });
+    const line = new THREE.Line(geo, mat);
+    line.userData.linkId = link.id;
+    scene.add(line);
+    cableMeshes.push(line);
+  }
+}
+
+// Packet animation
+const activePackets = [];
+function animatePackets(deltaT) {
+  for (let i=activePackets.length-1; i>=0; i--) {
+    const p = activePackets[i];
+    p.t += deltaT * 0.8;
+    if (p.t >= 1) {
+      scene.remove(p.mesh);
+      activePackets.splice(i,1);
+      continue;
+    }
+    p.mesh.position.lerpVectors(p.start, p.end, p.t);
+    p.mesh.position.y = 1.5 + Math.sin(p.t * Math.PI) * 2;
+  }
+}
+
+function spawnPacket(fromId, toId, success) {
+  const meshA = deviceMeshes[fromId];
+  const meshB = deviceMeshes[toId];
+  if (!meshA || !meshB) return;
+  
+  const geo = new THREE.SphereGeometry(0.3, 6, 6);
+  const mat = new THREE.MeshLambertMaterial({
+    color: success ? 0x00ff44 : 0xff4400,
+    emissive: success ? 0x00ff44 : 0xff4400,
+    emissiveIntensity: 1
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(meshA.position);
+  mesh.position.y = 1.5;
+  scene.add(mesh);
+  
+  activePackets.push({
+    mesh,
+    start: meshA.position.clone(),
+    end: meshB.position.clone(),
+    t: 0
+  });
+}
+
+// ============================================================
+// MOUSE EVENTS
+// ============================================================
+function onMouseDown(e) {
+  isDragging = false;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+  mouseButton = e.button;
+}
+
+function onMouseMove(e) {
+  const dx = e.clientX - lastMouseX;
+  const dy = e.clientY - lastMouseY;
+  
+  if ((mouseButton===0||mouseButton===2) && (Math.abs(dx)>2||Math.abs(dy)>2)) {
+    isDragging = true;
+  }
+  
+  if (isDragging) {
+    if (mouseButton===0) {
+      orbitCamera(dx, dy);
+    } else if (mouseButton===2) {
+      // Pan
+      const panScale = 0.08;
+      const right = new THREE.Vector3().crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up).normalize();
+      const up = camera.up.clone();
+      cameraTarget.addScaledVector(right, -dx*panScale);
+      cameraTarget.addScaledVector(up, dy*panScale);
+      camera.position.addScaledVector(right, -dx*panScale);
+      camera.position.addScaledVector(up, dy*panScale);
+    }
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  }
+  
+  mouse.x = (e.clientX/window.innerWidth)*2-1;
+  mouse.y = -(e.clientY/window.innerHeight)*2+1;
+}
+
+function onMouseUp(e) {
+  if (!isDragging) {
+    handleClick(e);
+  }
+  isDragging=false;
+  mouseButton=-1;
+}
+
+function handleClick(e) {
+  if (document.getElementById('cli-overlay').style.display==='flex') return;
+  
+  raycaster.setFromCamera(mouse, camera);
+  const meshList = Object.values(deviceMeshes);
+  const hits = raycaster.intersectObjects(meshList, true);
+  
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while (obj.parent && !obj.userData.deviceId) obj = obj.parent;
+    if (obj.userData.deviceId) {
+      const devId = obj.userData.deviceId;
+      
+      if (cableSourceDevice) {
+        // Complete cable connection
+        if (devId !== cableSourceDevice) {
+          tryCableConnect(cableSourceDevice, devId);
+        }
+        exitCableMode();
+      } else {
+        selectDevice(devId);
+      }
+    }
+  } else if (cableSourceDevice) {
+    exitCableMode();
+  }
+}
+
+function onDblClick(e) {
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(Object.values(deviceMeshes), true);
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while(obj.parent && !obj.userData.deviceId) obj=obj.parent;
+    if (obj.userData.deviceId) {
+      const mesh = deviceMeshes[obj.userData.deviceId];
+      if (mesh) {
+        cameraTarget.copy(mesh.position);
+        const offset = camera.position.clone().sub(mesh.position).normalize().multiplyScalar(30);
+        camera.position.copy(mesh.position).add(offset);
+        camera.position.y = Math.max(10, camera.position.y);
+        camera.lookAt(cameraTarget);
+      }
+    }
+  }
+}
+
+function orbitCamera(dx, dy) {
+  const spherical = new THREE.Spherical();
+  const offset = new THREE.Vector3().subVectors(camera.position, cameraTarget);
+  spherical.setFromVector3(offset);
+  spherical.theta -= dx * 0.008;
+  spherical.phi -= dy * 0.008;
+  spherical.phi = Math.max(0.15, Math.min(Math.PI/2, spherical.phi));
+  offset.setFromSpherical(spherical);
+  camera.position.copy(cameraTarget).add(offset);
+  camera.lookAt(cameraTarget);
+}
+
+// ============================================================
+// TOUCH EVENTS (mobile / tablet friendly)
+// ============================================================
+let touchLastX=0, touchLastY=0, touchMoved=false, lastTapTime=0, pinchDist=0;
+
+function onTouchStart(e) {
+  if (e.touches.length===1) {
+    touchLastX = e.touches[0].clientX;
+    touchLastY = e.touches[0].clientY;
+    touchMoved = false;
+    mouseButton = 0;
+  } else if (e.touches.length===2) {
+    pinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}
+
+function onTouchMove(e) {
+  e.preventDefault();
+  if (e.touches.length===1) {
+    const dx = e.touches[0].clientX - touchLastX;
+    const dy = e.touches[0].clientY - touchLastY;
+    if (Math.abs(dx)>3 || Math.abs(dy)>3) {
+      touchMoved = true;
+      orbitCamera(dx, dy);
+    }
+    touchLastX = e.touches[0].clientX;
+    touchLastY = e.touches[0].clientY;
+    mouse.x = (touchLastX/window.innerWidth)*2-1;
+    mouse.y = -(touchLastY/window.innerHeight)*2+1;
+  } else if (e.touches.length===2) {
+    const d = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (pinchDist>0) {
+      const dir = camera.position.clone().sub(cameraTarget).normalize();
+      const dist = camera.position.distanceTo(cameraTarget);
+      const newDist = Math.max(10, Math.min(300, dist + (pinchDist - d) * 0.15));
+      camera.position.copy(cameraTarget).addScaledVector(dir, newDist);
+    }
+    pinchDist = d;
+    touchMoved = true;
+  }
+}
+
+function onTouchEnd(e) {
+  if (e.touches.length===0) {
+    if (!touchMoved && touchLastX) {
+      const now = Date.now();
+      const isDoubleTap = (now - lastTapTime) < 320;
+      lastTapTime = now;
+      mouse.x = (touchLastX/window.innerWidth)*2-1;
+      mouse.y = -(touchLastY/window.innerHeight)*2+1;
+      if (isDoubleTap) onDblClick({}); else handleClick({});
+    }
+    mouseButton = -1;
+  }
+  pinchDist = 0;
+}
+
+function onWheel(e) {
+  const dir = camera.position.clone().sub(cameraTarget).normalize();
+  const dist = camera.position.distanceTo(cameraTarget);
+  const newDist = Math.max(10, Math.min(300, dist + e.deltaY * 0.08));
+  camera.position.copy(cameraTarget).addScaledVector(dir, newDist);
+}
+
+function handleKeyDown(e) {
+  if (document.activeElement === document.getElementById('cli-input')) return;
+  if (e.code==='Escape') {
+    exitCableMode();
+    closeDevicePanel();
+    closeCLI();
+    closeModal();
+  }
+}
+
+// WASD movement in animate loop
+function handleMovement(deltaT) {
+  const speed = 30 * deltaT;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  dir.y=0; dir.normalize();
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0,1,0)).normalize();
+
+  if (KEY['KeyW']||KEY['ArrowUp'])   { camera.position.addScaledVector(dir,speed); cameraTarget.addScaledVector(dir,speed); }
+  if (KEY['KeyS']||KEY['ArrowDown']) { camera.position.addScaledVector(dir,-speed); cameraTarget.addScaledVector(dir,-speed); }
+  if (KEY['KeyA']||KEY['ArrowLeft']) { camera.position.addScaledVector(right,-speed); cameraTarget.addScaledVector(right,-speed); }
+  if (KEY['KeyD']||KEY['ArrowRight']){ camera.position.addScaledVector(right,speed); cameraTarget.addScaledVector(right,speed); }
+}
+
+// ============================================================
+// DEVICE SELECTION
+// ============================================================
+let selectedMesh = null;
+let selectedOriginalEmissive = null;
+
+function selectDevice(devId) {
+  // Unhighlight previous
+  if (selectedMesh) {
+    selectedMesh.material.emissive.set(DEVICE_EMISSIVE[selectedMesh.userData.deviceType]||0x000000);
+  }
+  
+  const dev = NetworkState.devices[devId];
+  const mesh = deviceMeshes[devId];
+  if (!dev || !mesh) return;
+  
+  selectedDevice = dev;
+  selectedMesh = mesh;
+  mesh.material.emissive.set(0x0066aa);
+  
+  updateDevicePanel(dev);
+  document.getElementById('device-panel').style.display='block';
+}
+
+function updateDevicePanel(dev) {
+  document.getElementById('dev-name').textContent = dev.hostname + ' (' + dev.id + ')';
+  const typeNames = {router:{en:'Router',bn:'রাউটার'},switch:{en:'L2 Switch',bn:'L2 সুইচ'},'switch-l3':{en:'L3 Switch',bn:'L3 সুইচ'},pc:{en:'PC',bn:'পিসি'},server:{en:'Server',bn:'সার্ভার'},firewall:{en:'Firewall',bn:'ফায়ারওয়াল'},ap:{en:'Access Point',bn:'অ্যাক্সেস পয়েন্ট'},laptop:{en:'Laptop',bn:'ল্যাপটপ'}};
+  const tn = typeNames[dev.type] || {en:dev.type, bn:dev.type};
+  document.getElementById('dev-type').textContent = tn[LANG] || tn.en;
+  
+  const ifDiv = document.getElementById('dev-interfaces');
+  ifDiv.innerHTML = '';
+  
+  for (const iname in dev.interfaces) {
+    const iface = dev.interfaces[iname];
+    const row = document.createElement('div');
+    row.className='iface';
+    row.innerHTML=`<span class="iname">${iname}</span>
+      <span>${iface.ipAddress||'—'}</span>
+      <span class="istatus ${iface.status}">${iface.status.toUpperCase()}</span>`;
+    ifDiv.appendChild(row);
+  }
+  
+  // Show CLI button only for configurable devices
+  const hasCLI = ['router','switch','switch-l3','pc','server','firewall'].includes(dev.type);
+  document.getElementById('open-cli-btn').style.display = hasCLI?'block':'none';
+}
+
+function closeDevicePanel() {
+  document.getElementById('device-panel').style.display='none';
+  if (selectedMesh) {
+    selectedMesh.material.emissive.set(DEVICE_EMISSIVE[selectedMesh.userData.deviceType]||0x000000);
+    selectedMesh=null;
+  }
+  selectedDevice=null;
+}
+
+// ============================================================
+// CABLE CONNECT
+// ============================================================
+function startCableConnect() {
+  if (!selectedDevice) return;
+  cableSourceDevice = selectedDevice.id;
+  document.getElementById('cable-mode-banner').style.display='block';
+  document.getElementById('device-panel').style.display='none';
+}
+
+function exitCableMode() {
+  cableSourceDevice = null;
+  document.getElementById('cable-mode-banner').style.display='none';
+}
+
+function tryCableConnect(srcId, dstId) {
+  const src = NetworkState.devices[srcId];
+  const dst = NetworkState.devices[dstId];
+  if (!src||!dst) return;
+  
+  // Find free port on each
+  const srcPort = findFreePort(src);
+  const dstPort = findFreePort(dst);
+  
+  if (!srcPort||!dstPort) {
+    logPacketMsg('No free ports available', 'fail');
+    return;
+  }
+  
+  const added = NetworkState.addLink(srcId, srcPort, dstId, dstPort);
+  if (added) {
+    NetworkState.devices[srcId].interfaces[srcPort].status='up';
+    NetworkState.devices[dstId].interfaces[dstPort].status='up';
+    NetworkState.devices[srcId].interfaces[srcPort].connectedTo={dev:dstId,port:dstPort};
+    NetworkState.devices[dstId].interfaces[dstPort].connectedTo={dev:srcId,port:srcPort};
+    logPacketMsg(`Connected ${srcId}:${srcPort} ↔ ${dstId}:${dstPort}`, 'ok');
+    rebuildCables();
+    updateMinimap();
+    if (selectedDevice && (selectedDevice.id===srcId||selectedDevice.id===dstId)) {
+      updateDevicePanel(selectedDevice);
+    }
+    spawnPacket(srcId, dstId, true);
+  }
+}
+
+function findFreePort(dev) {
+  for (const iname in dev.interfaces) {
+    const iface = dev.interfaces[iname];
+    if (!iface.connectedTo) return iname;
+  }
+  return null;
+}
+
+// ============================================================
+// CLI ENGINE
+// ============================================================
+let currentCLIDevice = null;
+let cliHistory = {};
+let cliHistoryIdx = {};
+let cliCurrentMode = {}; // per device: user/privileged/global/interface/router/vlan/dhcp
+let cliModeContext = {}; // per device: current interface name, router type, etc.
+
+function openCLI() {
+  if (!selectedDevice) return;
+  const dev = selectedDevice;
+  currentCLIDevice = dev.id;
+  cliOpenFor = dev.id;
+  if (!cliModes[dev.id]) cliModes[dev.id]='user';
+  if (!cliHistory[dev.id]) cliHistory[dev.id]=[];
+  if (!cliHistoryIdx[dev.id]) cliHistoryIdx[dev.id]=-1;
+  if (!cliCurrentMode[dev.id]) cliCurrentMode[dev.id]='user';
+  if (!cliModeContext[dev.id]) cliModeContext[dev.id]={};
+
+  const overlay = document.getElementById('cli-overlay');
+  overlay.style.display='flex';
+  updateCLIPrompt();
+  
+  const output = document.getElementById('cli-output');
+  if (output.children.length===0) {
+    cliPrint('info', `Connecting to ${dev.hostname}...`);
+    cliPrint('ok', `\nCCNA Simulator CLI — ${dev.type.toUpperCase()}`);
+    cliPrint('info', `Hostname: ${dev.hostname}  |  Device: ${dev.id}`);
+    cliPrint('', '─'.repeat(50));
+    cliPrint('', '');
+    cliPrint('info', 'Type ? for help  |  Tab for autocomplete  |  ↑↓ for history');
+    cliPrint('', '');
+  }
+  
+  document.getElementById('cli-input').focus();
+}
+
+function closeCLI() {
+  document.getElementById('cli-overlay').style.display='none';
+  cliOpenFor = null;
+}
+
+function updateCLIPrompt() {
+  if (!currentCLIDevice) return;
+  const dev = NetworkState.devices[currentCLIDevice];
+  const mode = cliCurrentMode[currentCLIDevice]||'user';
+  const ctx = cliModeContext[currentCLIDevice]||{};
+  const hn = dev.hostname;
+  
+  let prompt = '';
+  switch(mode) {
+    case 'user':      prompt = hn + '>'; break;
+    case 'privileged': prompt = hn + '#'; break;
+    case 'global':    prompt = hn + '(config)#'; break;
+    case 'interface': prompt = hn + '(config-if)#'; break;
+    case 'router':    prompt = hn + '(config-router)#'; break;
+    case 'vlan':      prompt = hn + '(config-vlan)#'; break;
+    case 'dhcp':      prompt = hn + '(dhcp-config)#'; break;
+    default:          prompt = hn + '>';
+  }
+  document.getElementById('cli-prompt').textContent = prompt;
+  document.getElementById('cli-device-name').textContent = prompt;
+  cliModes[currentCLIDevice] = mode==='privileged'?'privileged':'user';
+  if (mode==='privileged'||mode==='global'||mode==='interface'||mode==='router'||mode==='vlan'||mode==='dhcp') {
+    cliModes[currentCLIDevice]='privileged';
+  }
+}
+
+function cliPrint(cls, text) {
+  const output = document.getElementById('cli-output');
+  const line = document.createElement('div');
+  if(cls) line.className = cls+'-line';
+  line.textContent = text;
+  output.appendChild(line);
+  output.scrollTop = output.scrollHeight;
+}
+
+function onCLIKey(e) {
+  const input = document.getElementById('cli-input');
+  const devId = currentCLIDevice;
+  if (!devId) return;
+
+  if (e.key==='Enter') {
+    const cmd = input.value.trim();
+    if (cmd) {
+      cliHistory[devId] = cliHistory[devId]||[];
+      cliHistory[devId].unshift(cmd);
+      if (cliHistory[devId].length>50) cliHistory[devId].pop();
+      cliHistoryIdx[devId]=-1;
+    }
+    cliPrint('cmd', document.getElementById('cli-prompt').textContent + ' ' + cmd);
+    input.value='';
+    if (cmd) {
+      processCommand(devId, cmd);
+      lastCommand = cmd;
+    }
+  } else if (e.key==='ArrowUp') {
+    e.preventDefault();
+    const h = cliHistory[devId]||[];
+    cliHistoryIdx[devId] = Math.min((cliHistoryIdx[devId]||0)+1, h.length-1);
+    if (h[cliHistoryIdx[devId]]) input.value=h[cliHistoryIdx[devId]];
+  } else if (e.key==='ArrowDown') {
+    e.preventDefault();
+    const h = cliHistory[devId]||[];
+    cliHistoryIdx[devId] = Math.max((cliHistoryIdx[devId]||0)-1, -1);
+    input.value = cliHistoryIdx[devId]>=0 ? h[cliHistoryIdx[devId]] : '';
+  } else if (e.key==='Tab') {
+    e.preventDefault();
+    tabComplete(devId, input);
+  } else if (e.key==='c' && e.ctrlKey) {
+    e.preventDefault();
+    input.value='';
+    cliPrint('', '^C');
+    cliCurrentMode[devId]='privileged';
+    cliModeContext[devId]={};
+    updateCLIPrompt();
+  }
+}
+
+const TAB_COMPLETIONS = [
+  'enable','disable','exit','end',
+  'configure terminal','configure',
+  'show','show running-config','show ip interface brief','show interfaces',
+  'show vlan brief','show mac address-table','show ip route','show arp',
+  'show spanning-tree','show version','show ip ospf','show ip rip',
+  'hostname','interface','no interface','no shutdown','shutdown',
+  'ip address','ip route','ip dhcp pool','ip name-server','ip nat inside','ip nat outside',
+  'vlan','name',
+  'switchport mode access','switchport mode trunk','switchport access vlan',
+  'switchport port-security','switchport port-security maximum',
+  'router ospf','router rip','network','version',
+  'access-list',
+  'default-router','write memory','copy running-config startup-config',
+  'ping','traceroute','encapsulation dot1q',
+];
+
+function tabComplete(devId, input) {
+  const val = input.value.toLowerCase();
+  if (!val) return;
+  const matches = TAB_COMPLETIONS.filter(c=>c.startsWith(val));
+  if (matches.length===1) {
+    input.value = matches[0];
+  } else if (matches.length>1) {
+    cliPrint('info', matches.slice(0,8).join('  '));
+  }
+}
+
+// ============================================================
+// COMMAND PROCESSOR
+// ============================================================
+function processCommand(devId, raw) {
+  const dev = NetworkState.devices[devId];
+  const mode = cliCurrentMode[devId]||'user';
+  const ctx = cliModeContext[devId]||{};
+  const tokens = raw.trim().split(/\s+/);
+  const cmd = tokens.join(' ');
+
+  // Universal commands
+  if (cmd==='?' || cmd==='help') {
+    cliPrint('info', 'Common commands: enable, configure terminal, show ..., interface, ip address, ping, traceroute, exit, end');
+    return;
+  }
+  if (cmd==='exit' || cmd==='quit') {
+    switch(mode) {
+      case 'interface': cliCurrentMode[devId]='global'; break;
+      case 'router': cliCurrentMode[devId]='global'; break;
+      case 'vlan': cliCurrentMode[devId]='global'; break;
+      case 'dhcp': cliCurrentMode[devId]='global'; break;
+      case 'global': cliCurrentMode[devId]='privileged'; break;
+      case 'privileged': cliCurrentMode[devId]='user'; break;
+      default: cliPrint('info','Already at root mode.'); break;
+    }
+    updateCLIPrompt(); return;
+  }
+  if (cmd==='end') {
+    cliCurrentMode[devId]='privileged';
+    cliModeContext[devId]={};
+    updateCLIPrompt(); return;
+  }
+
+  // User EXEC
+  if (mode==='user') {
+    if (cmd==='enable') {
+      cliCurrentMode[devId]='privileged';
+      updateCLIPrompt(); return;
+    }
+    cliPrint('err', `% Unrecognized command: "${cmd}". Type ? for help.`);
+    return;
+  }
+
+  // Privileged EXEC
+  if (mode==='privileged') {
+    if (cmd==='configure terminal'||cmd==='conf t'||cmd==='configure t') {
+      cliCurrentMode[devId]='global';
+      cliPrint('ok','Enter configuration commands, one per line. End with CTRL/Z.');
+      updateCLIPrompt(); return;
+    }
+    if (cmd.startsWith('show')) { return handleShow(devId, dev, tokens); }
+    if (cmd==='write memory'||cmd==='copy running-config startup-config') {
+      cliPrint('ok','Building configuration... [OK]');
+      saveProgress(); return;
+    }
+    if (cmd.startsWith('ping')) { return handlePing(devId, dev, tokens); }
+    if (cmd.startsWith('traceroute')) { return handleTraceroute(devId, dev, tokens); }
+    if (cmd==='disable') { cliCurrentMode[devId]='user'; updateCLIPrompt(); return; }
+    cliPrint('err',`% Unrecognized command: "${cmd}".`);
+    return;
+  }
+
+  // Global Config
+  if (mode==='global') {
+    if (cmd.startsWith('hostname ')) {
+      const hn = tokens[1];
+      dev.hostname = hn;
+      const mesh = deviceMeshes[devId];
+      if (mesh) {
+        // Update label
+        mesh.children.forEach(c=>{ if(c.isSprite) c.material.map = makeTextTexture(hn); });
+        addDeviceLabel(mesh, hn, (DEVICE_SIZE[dev.type]||[2,2,2])[1]+0.5);
+      }
+      cliPrint('ok',`Hostname set to ${hn}`);
+      updateCLIPrompt(); return;
+    }
+    if (cmd.startsWith('interface ')) {
+      const ifname = tokens.slice(1).join(' ').toLowerCase()
+        .replace('gigabitethernet','g').replace('fastethernet','fa')
+        .replace('gig ','g').replace('fas ','fa')
+        .replace('gig','g').replace('eth ','e');
+      const finalName = tokens.slice(1).join('/').toLowerCase()
+        .replace('gigabitethernet','g').replace('fastethernet','fa');
+      
+      // normalize
+      const iname = tokens.slice(1).join(' ');
+      let resolvedName = iname;
+      // Try exact match first
+      if (!dev.interfaces[resolvedName]) {
+        // Try abbreviated
+        resolvedName = normalizeIfName(iname);
+        if (!dev.interfaces[resolvedName]) {
+          // Create interface (sub-interface etc)
+          if (resolvedName.includes('.') || resolvedName.includes('/')) {
+            dev.interfaces[resolvedName] = {name:resolvedName,ipAddress:'',mask:'',status:'down',vlanMode:null,vlanId:1,trunkVlans:[],connectedTo:null};
+          } else {
+            cliPrint('err',`% Interface ${resolvedName} not found on ${devId}`);
+            return;
+          }
+        }
+      }
+      cliModeContext[devId] = {...ctx, currentInterface: resolvedName};
+      cliCurrentMode[devId]='interface';
+      cliPrint('ok',`Entering interface config: ${resolvedName}`);
+      updateCLIPrompt(); return;
+    }
+    if (cmd.startsWith('vlan ')) {
+      const vid = parseInt(tokens[1]);
+      if (isNaN(vid)||vid<1||vid>4094) { cliPrint('err','% Invalid VLAN ID'); return; }
+      if (!dev.vlans) dev.vlans={};
+      if (!dev.vlans[vid]) dev.vlans[vid]={name:'',ports:[]};
+      cliModeContext[devId]={...ctx,currentVlan:vid};
+      cliCurrentMode[devId]='vlan';
+      cliPrint('ok',`VLAN ${vid} created/entered.`);
+      updateCLIPrompt(); return;
+    }
+    if (cmd.startsWith('ip route ')) {
+      const parts = tokens.slice(2);
+      if (parts.length<3) { cliPrint('err','% Usage: ip route <network> <mask> <nexthop>'); return; }
+      dev.routingTable = dev.routingTable||[];
+      dev.routingTable.push({network:parts[0],mask:parts[1],nextHop:parts[2],type:'static'});
+      cliPrint('ok',`Static route added: ${parts[0]} ${parts[1]} via ${parts[2]}`);
+      return;
+    }
+    if (cmd.startsWith('no ip route ')) {
+      const parts = tokens.slice(3);
+      dev.routingTable = (dev.routingTable||[]).filter(r=>r.network!==parts[0]);
+      cliPrint('ok',`Route removed.`); return;
+    }
+    if (cmd.startsWith('router ospf ')) {
+      const pid = parseInt(tokens[2]);
+      dev.ospfConfig = dev.ospfConfig || {pid, networks:[]};
+      dev.ospfConfig.pid = pid;
+      cliModeContext[devId]={...ctx,routerProto:'ospf',ospfPid:pid};
+      cliCurrentMode[devId]='router';
+      cliPrint('ok',`OSPF process ${pid} started.`);
+      updateCLIPrompt(); return;
+    }
+    if (cmd==='router rip') {
+      dev.ripConfig = dev.ripConfig||{version:1,networks:[]};
+      cliModeContext[devId]={...ctx,routerProto:'rip'};
+      cliCurrentMode[devId]='router';
+      cliPrint('ok','RIP routing process started.');
+      updateCLIPrompt(); return;
+    }
+    if (cmd.startsWith('ip dhcp pool ')) {
+      const poolName = tokens.slice(3).join(' ');
+      dev.dhcpPools = dev.dhcpPools||{};
+      dev.dhcpPools[poolName] = dev.dhcpPools[poolName]||{name:poolName,network:'',mask:'',defaultRouter:'',dnsServer:''};
+      cliModeContext[devId]={...ctx,currentDhcpPool:poolName};
+      cliCurrentMode[devId]='dhcp';
+      cliPrint('ok',`DHCP pool ${poolName} created/entered.`);
+      updateCLIPrompt(); return;
+    }
+    if (cmd.startsWith('no ip dhcp pool ')) {
+      const pn = tokens.slice(4).join(' ');
+      delete dev.dhcpPools[pn];
+      cliPrint('ok',`Pool ${pn} removed.`); return;
+    }
+    if (cmd.startsWith('ip name-server ')) {
+      dev.nameServer = tokens[2];
+      cliPrint('ok',`DNS server: ${tokens[2]}`); return;
+    }
+    if (cmd.startsWith('access-list ')) {
+      const listNum=parseInt(tokens[1]), action=tokens[2], net=tokens[3], wild=tokens[4]||'';
+      dev.aclRules=dev.aclRules||[];
+      dev.aclRules.push({listNum,action,network:net,wildcard:wild});
+      cliPrint('ok',`ACL ${listNum}: ${action} ${net} ${wild}`); return;
+    }
+    if (cmd.startsWith('no access-list ')) {
+      const n=parseInt(tokens[2]);
+      dev.aclRules=(dev.aclRules||[]).filter(r=>r.listNum!==n);
+      cliPrint('ok',`ACL ${n} removed.`); return;
+    }
+    if (cmd.startsWith('show')) { return handleShow(devId, dev, tokens); }
+    cliPrint('err',`% Unrecognized command: "${cmd}".`);
+    return;
+  }
+
+  // Interface Config
+  if (mode==='interface') {
+    const ifname = ctx.currentInterface;
+    const iface = dev.interfaces[ifname];
+    if (!iface) { cliPrint('err','% No interface selected.'); return; }
+
+    if (cmd.startsWith('ip address ')) {
+      const ip = tokens[2], mask = tokens[3];
+      if (!ip||!mask) { cliPrint('err','% Usage: ip address <ip> <mask>'); return; }
+      iface.ipAddress = ip;
+      iface.mask = mask;
+      cliPrint('ok',`IP address ${ip} ${mask} set on ${ifname}.`);
+      return;
+    }
+    if (cmd.startsWith('no ip address')) {
+      iface.ipAddress=''; iface.mask='';
+      cliPrint('ok',`IP address removed from ${ifname}.`); return;
+    }
+    if (cmd==='no shutdown') {
+      iface.status='up';
+      cliPrint('ok',`%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifname}, changed state to up`);
+      rebuildCables(); return;
+    }
+    if (cmd==='shutdown') {
+      iface.status='down';
+      cliPrint('info',`%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifname}, changed state to down`);
+      rebuildCables(); return;
+    }
+    if (cmd==='switchport mode access') {
+      iface.vlanMode='access'; cliPrint('ok',`${ifname} set to access mode.`); return;
+    }
+    if (cmd==='switchport mode trunk') {
+      iface.vlanMode='trunk'; iface.trunkVlans=[]; cliPrint('ok',`${ifname} set to trunk mode.`); return;
+    }
+    if (cmd.startsWith('switchport access vlan ')) {
+      const vid=parseInt(tokens[3]);
+      iface.vlanMode='access'; iface.vlanId=vid;
+      // Add to VLAN ports list
+      if (!dev.vlans) dev.vlans={};
+      if (!dev.vlans[vid]) dev.vlans[vid]={name:'',ports:[]};
+      if (!dev.vlans[vid].ports.includes(ifname)) dev.vlans[vid].ports.push(ifname);
+      cliPrint('ok',`${ifname} assigned to VLAN ${vid}.`); return;
+    }
+    if (cmd.startsWith('switchport trunk allowed vlan')) {
+      const vlans = tokens.slice(4).join('').split(',').map(Number);
+      iface.trunkVlans = vlans;
+      cliPrint('ok',`Trunk VLANs set: ${vlans.join(',')}`); return;
+    }
+    if (cmd==='switchport port-security') {
+      dev.portSecurity=dev.portSecurity||{};
+      dev.portSecurity[ifname]=dev.portSecurity[ifname]||{enabled:true,maximum:1,mode:'shutdown',macs:[]};
+      dev.portSecurity[ifname].enabled=true;
+      cliPrint('ok',`Port security enabled on ${ifname}.`); return;
+    }
+    if (cmd.startsWith('switchport port-security maximum ')) {
+      const max=parseInt(tokens[3]);
+      dev.portSecurity=dev.portSecurity||{};
+      dev.portSecurity[ifname]=dev.portSecurity[ifname]||{enabled:true,maximum:max,mode:'shutdown',macs:[]};
+      dev.portSecurity[ifname].maximum=max;
+      cliPrint('ok',`Port security maximum ${max} set on ${ifname}.`); return;
+    }
+    if (cmd.startsWith('ip nat inside')) {
+      iface.natRole='inside'; cliPrint('ok',`${ifname} marked NAT inside.`); return;
+    }
+    if (cmd.startsWith('ip nat outside')) {
+      iface.natRole='outside'; cliPrint('ok',`${ifname} marked NAT outside.`); return;
+    }
+    if (cmd.startsWith('encapsulation dot1q ')) {
+      const vid=parseInt(tokens[2]);
+      iface.encapVlan=vid; iface.vlanId=vid;
+      cliPrint('ok',`${ifname} encapsulation dot1Q VLAN ${vid}.`); return;
+    }
+    if (cmd.startsWith('show')) { return handleShow(devId,dev,tokens); }
+    cliPrint('err',`% Unrecognized interface command: "${cmd}".`);
+    return;
+  }
+
+  // Router Config (OSPF/RIP)
+  if (mode==='router') {
+    const proto = ctx.routerProto;
+    if (proto==='rip') {
+      if (cmd.startsWith('version ')) {
+        dev.ripConfig.version=parseInt(tokens[1]);
+        cliPrint('ok',`RIP version ${dev.ripConfig.version}`); return;
+      }
+      if (cmd.startsWith('network ')) {
+        dev.ripConfig.networks=dev.ripConfig.networks||[];
+        dev.ripConfig.networks.push(tokens[1]);
+        cliPrint('ok',`Network ${tokens[1]} added to RIP.`); return;
+      }
+      if (cmd==='no auto-summary') { cliPrint('ok','Auto-summary disabled.'); return; }
+    }
+    if (proto==='ospf') {
+      if (cmd.startsWith('network ')) {
+        // network <ip> <wildcard> area <areaid>
+        const n=tokens[1],w=tokens[2],a=parseInt(tokens[4]);
+        dev.ospfConfig.networks=dev.ospfConfig.networks||[];
+        dev.ospfConfig.networks.push({network:n,wildcard:w,area:a});
+        cliPrint('ok',`OSPF network ${n} ${w} area ${a} added.`); return;
+      }
+      if (cmd.startsWith('router-id ')) {
+        dev.ospfConfig.routerId=tokens[1]; cliPrint('ok',`OSPF router-id: ${tokens[1]}`); return;
+      }
+    }
+    if (cmd.startsWith('show')) { return handleShow(devId,dev,tokens); }
+    cliPrint('err',`% Unrecognized router command: "${cmd}".`);
+    return;
+  }
+
+  // VLAN Config
+  if (mode==='vlan') {
+    const vid=ctx.currentVlan;
+    if (cmd.startsWith('name ')) {
+      const n=tokens.slice(1).join(' ');
+      dev.vlans[vid].name=n;
+      cliPrint('ok',`VLAN ${vid} name: ${n}`); return;
+    }
+    if (cmd.startsWith('show')) { return handleShow(devId,dev,tokens); }
+    cliPrint('err',`% Unrecognized vlan command: "${cmd}".`);
+    return;
+  }
+
+  // DHCP Config
+  if (mode==='dhcp') {
+    const pn=ctx.currentDhcpPool;
+    const pool=dev.dhcpPools[pn];
+    if (!pool) { cliPrint('err','% No DHCP pool active.'); return; }
+    if (cmd.startsWith('network ')) {
+      pool.network=tokens[1]; pool.mask=tokens[2]||'255.255.255.0';
+      cliPrint('ok',`Pool ${pn}: network ${pool.network} ${pool.mask}`); return;
+    }
+    if (cmd.startsWith('default-router ')) {
+      pool.defaultRouter=tokens[1]; cliPrint('ok',`Default router: ${tokens[1]}`); return;
+    }
+    if (cmd.startsWith('dns-server ')) {
+      pool.dnsServer=tokens[1]; cliPrint('ok',`DNS: ${tokens[1]}`); return;
+    }
+    if (cmd.startsWith('show')) { return handleShow(devId,dev,tokens); }
+    cliPrint('err',`% Unrecognized dhcp command: "${cmd}".`);
+    return;
+  }
+
+  cliPrint('err',`% Unrecognized command.`);
+}
+
+function normalizeIfName(raw) {
+  return raw.toLowerCase()
+    .replace('gigabitethernet','g').replace('fastethernet','fa')
+    .replace('ethernet','e').replace('serial','s')
+    .replace('loopback','lo').replace('wlan','wlan')
+    .replace(/\s+/g,'/');
+}
+
+function handleShow(devId, dev, tokens) {
+  const subcmd = tokens.slice(1).join(' ');
+
+  if (subcmd==='running-config'||subcmd==='run') {
+    cliPrint('info','! Current configuration:');
+    cliPrint('', `hostname ${dev.hostname}`);
+    for (const iname in dev.interfaces) {
+      const iface = dev.interfaces[iname];
+      cliPrint('', `!`);
+      cliPrint('', `interface ${iname}`);
+      if (iface.ipAddress) cliPrint('', ` ip address ${iface.ipAddress} ${iface.mask}`);
+      if (iface.status==='up') cliPrint('', ` no shutdown`);
+      else cliPrint('', ` shutdown`);
+      if (iface.vlanMode) cliPrint('', ` switchport mode ${iface.vlanMode}`);
+      if (iface.vlanMode==='access' && iface.vlanId>1) cliPrint('', ` switchport access vlan ${iface.vlanId}`);
+      if (iface.natRole) cliPrint('', ` ip nat ${iface.natRole}`);
+    }
+    if (dev.routingTable?.length) {
+      cliPrint('', '!');
+      dev.routingTable.forEach(r=>cliPrint('',` ip route ${r.network} ${r.mask} ${r.nextHop}`));
+    }
+    if (dev.ripConfig) {
+      cliPrint('','!');cliPrint('','router rip');
+      cliPrint('',` version ${dev.ripConfig.version}`);
+      (dev.ripConfig.networks||[]).forEach(n=>cliPrint('',` network ${n}`));
+    }
+    if (dev.ospfConfig) {
+      cliPrint('','!');cliPrint('',`router ospf ${dev.ospfConfig.pid}`);
+      (dev.ospfConfig.networks||[]).forEach(n=>cliPrint('',` network ${n.network} ${n.wildcard} area ${n.area}`));
+    }
+    for (const pn in (dev.dhcpPools||{})) {
+      const p=dev.dhcpPools[pn];
+      cliPrint('','!');cliPrint('',`ip dhcp pool ${pn}`);
+      cliPrint('',` network ${p.network} ${p.mask}`);
+      if(p.defaultRouter) cliPrint('',` default-router ${p.defaultRouter}`);
+    }
+    (dev.aclRules||[]).forEach(r=>cliPrint('',`access-list ${r.listNum} ${r.action} ${r.network} ${r.wildcard}`));
+    cliPrint('info','end'); return;
+  }
+
+  if (subcmd==='ip interface brief'||subcmd==='ip int br') {
+    cliPrint('info','Interface              IP-Address      OK? Method Status    Protocol');
+    cliPrint('', '─'.repeat(68));
+    for (const iname in dev.interfaces) {
+      const iface = dev.interfaces[iname];
+      const ip = iface.ipAddress||'unassigned';
+      const st = iface.status==='up' ? 'up' : 'down';
+      const proto = st==='up' && iface.connectedTo ? 'up':'down';
+      cliPrint('', `${iname.padEnd(22)} ${ip.padEnd(15)} YES  manual ${st.padEnd(10)} ${proto}`);
+    }
+    return;
+  }
+
+  if (subcmd==='interfaces'||subcmd==='int') {
+    for (const iname in dev.interfaces) {
+      const iface = dev.interfaces[iname];
+      cliPrint('info',`${iname} is ${iface.status}, line protocol is ${iface.connectedTo?iface.status:'down'}`);
+      if (iface.ipAddress) cliPrint('',`  Internet address is ${iface.ipAddress}/${maskLength(iface.mask||'0.0.0.0')}`);
+      cliPrint('',`  MTU 1500 bytes, BW 1000000 Kbit/sec`);
+    }
+    return;
+  }
+
+  if (subcmd==='vlan brief'||subcmd==='vlan') {
+    cliPrint('info','VLAN Name                    Status    Ports');
+    cliPrint('','─'.repeat(60));
+    for (const vid in (dev.vlans||{})) {
+      const v=dev.vlans[vid];
+      const ports=(v.ports||[]).slice(0,4).join(', ');
+      cliPrint('',`${String(vid).padEnd(5)} ${(v.name||'default').padEnd(20)} active    ${ports}`);
+    }
+    return;
+  }
+
+  if (subcmd==='mac address-table'||subcmd==='mac-address-table') {
+    cliPrint('info','          Mac Address Table');
+    cliPrint('info','Vlan    Mac Address       Type        Ports');
+    cliPrint('','─'.repeat(50));
+    // Generate synthetic MAC entries
+    let count=0;
+    for (const iname in dev.interfaces) {
+      const iface=dev.interfaces[iname];
+      if (iface.status==='up' && iface.connectedTo) {
+        const mac = genMAC(iface.connectedTo.dev);
+        cliPrint('',`${String(iface.vlanId||1).padEnd(8)} ${mac.padEnd(18)} DYNAMIC     ${iname}`);
+        count++;
+      }
+    }
+    if (count===0) cliPrint('info','MAC address table is empty.');
+    return;
+  }
+
+  if (subcmd==='ip route') {
+    cliPrint('info','Codes: C - connected, S - static, R - RIP, O - OSPF');
+    cliPrint('', '');
+    // Connected routes
+    for (const iname in dev.interfaces) {
+      const iface=dev.interfaces[iname];
+      if (iface.ipAddress && iface.status==='up') {
+        const net = networkAddr(iface.ipAddress, iface.mask);
+        cliPrint('ok',`C    ${net}/${maskLength(iface.mask)} is directly connected, ${iname}`);
+      }
+    }
+    (dev.routingTable||[]).forEach(r=>{
+      const type = r.type==='static'?'S':'D';
+      cliPrint('',`${type}    ${r.network} [${r.type==='static'?'1/0':'120/1'}] via ${r.nextHop}`);
+    });
+    if (dev.ripConfig?.networks?.length) {
+      cliPrint('info','! RIP routes would appear here after convergence (simulated)');
+    }
+    if (dev.ospfConfig?.networks?.length) {
+      cliPrint('info','! OSPF routes would appear here after convergence (simulated)');
+    }
+    return;
+  }
+
+  if (subcmd==='arp') {
+    cliPrint('info','Protocol  Address          Age (min)  Hardware Addr   Type   Interface');
+    for (const iname in dev.interfaces) {
+      const iface=dev.interfaces[iname];
+      if (iface.ipAddress && iface.status==='up') {
+        cliPrint('',`Internet  ${iface.ipAddress.padEnd(17)} -          ${genMAC(devId).padEnd(16)}  ARPA   ${iname}`);
+      }
+    }
+    return;
+  }
+
+  if (subcmd==='spanning-tree'||subcmd==='span') {
+    cliPrint('info','VLAN0001');
+    cliPrint('info','  Spanning tree enabled protocol ieee');
+    cliPrint('info','  Root ID    Priority    32769');
+    cliPrint('info','             Address     '+genMAC(devId));
+    cliPrint('info','             This bridge is the root');
+    cliPrint('', '');
+    cliPrint('info','Interface           Role Sts Cost      Prio.Nbr Type');
+    for (const iname in dev.interfaces) {
+      const iface=dev.interfaces[iname];
+      if (iface.status==='up') {
+        cliPrint('',`${iname.padEnd(20)} Desg FWD 19        128.1  P2p`);
+      }
+    }
+    return;
+  }
+
+  if (subcmd==='version') {
+    cliPrint('info','CCNA Simulator v1.0 — Educational Platform');
+    cliPrint('','ROM: Bootstrap program is Flash system software');
+    cliPrint('','  Device: '+devId+' Type: '+dev.type+' Hostname: '+dev.hostname);
+    return;
+  }
+
+  if (subcmd.startsWith('ip ospf')) {
+    if (!dev.ospfConfig) { cliPrint('info','OSPF not configured on this device.'); return; }
+    cliPrint('info',`OSPF Process ID: ${dev.ospfConfig.pid}`);
+    (dev.ospfConfig.networks||[]).forEach(n=>cliPrint('',` Network: ${n.network}/${n.wildcard} Area ${n.area}`));
+    return;
+  }
+
+  cliPrint('err',`% Unrecognized show command: "${subcmd}".`);
+}
+
+function handlePing(devId, dev, tokens) {
+  const dstIp = tokens[1];
+  if (!dstIp) { cliPrint('err','% Usage: ping <ip-address>'); return; }
+  
+  cliPrint('info',`Type escape sequence to abort.`);
+  cliPrint('info',`Sending 5, 100-byte ICMP Echos to ${dstIp}, timeout is 2 seconds:`);
+  
+  const result = NetworkState.ping(devId, dstIp);
+  lastPingResult = result.success;
+  
+  if (result.success) {
+    cliPrint('ok','!!!!!');
+    cliPrint('ok',`Success rate is 100 percent (5/5), round-trip min/avg/max = 1/2/4 ms`);
+    // Animate packet
+    const path = result.path;
+    for (let i=0; i<path.length-1; i++) {
+      const a=path[i], b=path[i+1];
+      const idA=a.startsWith('dst:')?null:a;
+      const idB=b.startsWith('dst:')?devId:b;
+      if (idA && idB && deviceMeshes[idA] && deviceMeshes[idB]) {
+        setTimeout(()=>spawnPacket(idA, idB, true), i*300);
+      }
+    }
+  } else {
+    cliPrint('err','.....');
+    cliPrint('err',`Success rate is 0 percent (0/5)`);
+    cliPrint('err',`Reason: ${result.reason||'Network unreachable'}`);
+  }
+}
+
+function handleTraceroute(devId, dev, tokens) {
+  const dstIp = tokens[1];
+  if (!dstIp) { cliPrint('err','% Usage: traceroute <ip-address>'); return; }
+  
+  cliPrint('info',`Tracing the route to ${dstIp}`);
+  cliPrint('info',`VRF info: (vrf in name/id, vrf out name/id)`);
+  cliPrint('', '');
+  
+  const result = NetworkState.findRoute(devId, dstIp);
+  
+  if (result.success) {
+    result.path.forEach((hop, idx) => {
+      if (hop.startsWith('dst:')) return;
+      const hopDev = NetworkState.devices[hop];
+      const ip = hopDev ? (Object.values(hopDev.interfaces)[0]?.ipAddress||hop) : hop;
+      const ms = (Math.random()*3+1).toFixed(0);
+      cliPrint('ok',`  ${idx+1}  ${ip} [${hop}]  ${ms} msec  ${ms} msec  ${ms} msec`);
+    });
+  } else {
+    cliPrint('err','  1  * * * Request timeout');
+    cliPrint('err',`Traceroute failed: ${result.reason}`);
+  }
+}
+
+function genMAC(seed) {
+  let hash = 0;
+  for (const c of String(seed)) hash = ((hash<<5)-hash)+c.charCodeAt(0);
+  const h = Math.abs(hash).toString(16).padStart(10,'0');
+  return `00:1a:${h[0]+h[1]}:${h[2]+h[3]}:${h[4]+h[5]}:${h[6]+h[7]}`.toUpperCase();
+}
+
+function networkAddr(ip, mask) {
+  const ipN=ipToNum(ip), maskN=maskToNum(mask||'255.255.255.0');
+  const net=ipN&maskN;
+  return [(net>>>24)&255,(net>>>16)&255,(net>>>8)&255,net&255].join('.');
+}
+
+// ============================================================
+// MINIMAP
+// ============================================================
+function updateMinimap() {
+  const canvas = document.getElementById('minimap-canvas');
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.fillStyle='#020810';
+  ctx.fillRect(0,0,W,H);
+
+  const scale=0.6, offX=W/2, offY=H/2;
+
+  // Draw links
+  ctx.strokeStyle='#1a3a5a';
+  ctx.lineWidth=1;
+  for (const link of NetworkState.links) {
+    const a=NetworkState.devices[link.devA], b=NetworkState.devices[link.devB];
+    if (!a||!b) continue;
+    const ax=a.pos.x*scale+offX, az=a.pos.z*scale+offY;
+    const bx=b.pos.x*scale+offX, bz=b.pos.z*scale+offY;
+    const iAup = a.interfaces[link.portA]?.status==='up';
+    const iBup = b.interfaces[link.portB]?.status==='up';
+    ctx.strokeStyle = (iAup&&iBup)?'#00ff88':'#1a3a5a';
+    ctx.beginPath(); ctx.moveTo(ax,az); ctx.lineTo(bx,bz); ctx.stroke();
+  }
+
+  // Draw devices
+  for (const id in NetworkState.devices) {
+    const dev=NetworkState.devices[id];
+    const x=dev.pos.x*scale+offX, z=dev.pos.z*scale+offY;
+    const colors={router:'#4488ff',switch:'#4466aa','switch-l3':'#44aaaa',
+      pc:'#888888',server:'#8888ff',firewall:'#ff4444',ap:'#44ff88',laptop:'#aaaaaa'};
+    ctx.fillStyle=colors[dev.type]||'#888888';
+    ctx.fillRect(x-2,z-2,4,4);
+    // Label
+    ctx.fillStyle='rgba(200,220,255,0.6)';
+    ctx.font='6px monospace';
+    ctx.fillText(id,x+3,z+3);
+  }
+
+  // Camera position indicator
+  const cx=camera.position.x*scale+offX, cz=camera.position.z*scale+offY;
+  ctx.strokeStyle='#ffff00';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.arc(Math.max(2,Math.min(W-2,cx)), Math.max(2,Math.min(H-2,cz)), 3, 0, Math.PI*2);
+  ctx.stroke();
+}
+
+function makeTextTexture(text) {
+  const c=document.createElement('canvas'); c.width=128; c.height=32;
+  const ctx=c.getContext('2d');
+  ctx.font='bold 14px monospace'; ctx.fillStyle='#44aaff'; ctx.textAlign='center';
+  ctx.fillText(text,64,22);
+  return new THREE.CanvasTexture(c);
+}
+
+// ============================================================
+// TOPOLOGY PANEL
+// ============================================================
+function showTopology() {
+  const panel = document.getElementById('topology-panel');
+  if (panel.style.display==='none'||panel.style.display==='') {
+    panel.style.display='block';
+    drawTopology();
+  } else {
+    panel.style.display='none';
+  }
+}
+
+function drawTopology() {
+  const canvas = document.getElementById('topo-canvas');
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.fillStyle='#020810'; ctx.fillRect(0,0,W,H);
+
+  const devs=Object.values(NetworkState.devices);
+  if (!devs.length) return;
+
+  // Simple radial layout
+  const n=devs.length;
+  const positions={};
+  devs.forEach((dev,i)=>{
+    const angle=(i/n)*Math.PI*2;
+    const r=Math.min(W,H)/2-15;
+    positions[dev.id]={x:W/2+r*Math.cos(angle), y:H/2+r*Math.sin(angle)};
+  });
+
+  // Links
+  ctx.strokeStyle='#224'; ctx.lineWidth=1;
+  NetworkState.links.forEach(l=>{
+    const a=positions[l.devA], b=positions[l.devB];
+    if(!a||!b) return;
+    ctx.strokeStyle='#00ff88';
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  });
+
+  // Nodes
+  devs.forEach(dev=>{
+    const p=positions[dev.id];
+    const colors={router:'#4488ff',switch:'#4466aa',pc:'#888888',server:'#8888ff',
+      firewall:'#ff4444',ap:'#44ff88',laptop:'#aaaaaa','switch-l3':'#44aaaa'};
+    ctx.fillStyle=colors[dev.type]||'#888888';
+    ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(170,220,255,0.8)';
+    ctx.font='7px monospace';
+    ctx.fillText(dev.id,p.x+5,p.y+3);
+  });
+}
+
+// ============================================================
+// PACKET LOG
+// ============================================================
+function logPacket(srcId, dstIp, success) {
+  const log = document.getElementById('packet-log');
+  const line = document.createElement('div');
+  line.className = success?'pkt-ok':'pkt-fail';
+  const time = new Date().toTimeString().split(' ')[0];
+  line.textContent = `[${time}] ${srcId} → ${dstIp}: ${success?t('pktSuccess'):t('pktFailed')}`;
+  log.appendChild(line);
+  while(log.children.length>12) log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+
+function logPacketMsg(msg, type) {
+  const log = document.getElementById('packet-log');
+  const line = document.createElement('div');
+  line.className = type==='ok'?'pkt-ok':type==='fail'?'pkt-fail':'pkt';
+  line.textContent = msg;
+  log.appendChild(line);
+  while(log.children.length>12) log.removeChild(log.firstChild);
+}
+
+// ============================================================
+// SETTINGS / MODAL
+// ============================================================
+function showSettings() {
+  document.getElementById('modal-overlay').style.display='flex';
+}
+function closeModal(e) {
+  if (!e || e.target===document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').style.display='none';
+}
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+let lastTime = 0;
+function animate(time=0) {
+  animFrameId = requestAnimationFrame(animate);
+  const deltaT = Math.min((time-lastTime)/1000, 0.1);
+  lastTime = time;
+
+  handleMovement(deltaT);
+  animatePackets(deltaT);
+
+  // Pulse LEDs
+  const t=time*0.001;
+  for (const id in deviceMeshes) {
+    const mesh=deviceMeshes[id];
+    if (mesh.children[0]) {
+      mesh.children[0].material.emissiveIntensity = 0.6+0.4*Math.sin(t*2+mesh.position.x);
+    }
+  }
+
+  renderer.render(scene, camera);
+  
+  // Update minimap every 15 frames
+  if (Math.floor(time/16)%15===0) updateMinimap();
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+function boot() {
+  const fill=document.getElementById('loading-fill');
+  const txt=document.getElementById('loading-text');
+  
+  applyLanguage();
+  
+  if (!checkWebGL()) {
+    document.getElementById('loading-screen').style.display='none';
+    document.getElementById('webgl-fallback').style.display='flex';
+    return;
+  }
+
+  // Loading animation
+  const steps=[
+    [10,{en:'Loading Three.js renderer...',bn:'Three.js রেন্ডারার লোড হচ্ছে...'}],
+    [25,{en:'Building 3D world...',bn:'3D জগৎ তৈরি হচ্ছে...'}],
+    [45,{en:'Placing network devices...',bn:'নেটওয়ার্ক ডিভাইস বসানো হচ্ছে...'}],
+    [65,{en:'Initializing network engine...',bn:'নেটওয়ার্ক ইঞ্জিন চালু হচ্ছে...'}],
+    [80,{en:'Loading curriculum...',bn:'কারিকুলাম লোড হচ্ছে...'}],
+    [90,{en:'Restoring progress...',bn:'অগ্রগতি পুনরুদ্ধার হচ্ছে...'}],
+    [100,{en:'Ready!',bn:'প্রস্তুত!'}]
+  ];
+  
+  let si=0;
+  const nextStep=()=>{
+    if (si>=steps.length) {
+      document.getElementById('loading-screen').style.display='none';
+      return;
+    }
+    const [pct,msg]=steps[si++];
+    fill.style.width=pct+'%';
+    txt.textContent = msg[LANG]||msg.en;
+    setTimeout(nextStep, si===steps.length?500:200);
+  };
+  
+  setTimeout(()=>{
+    try {
+      initScene();
+      loadProgress();
+      rebuildCables();
+      updateTaskHUD();
+      updateChapterList();
+      updateXPBar();
+      updateMinimap();
+      startTaskValidation();
+      nextStep();
+      nextStep();nextStep();nextStep();nextStep();nextStep();nextStep();
+      try {
+        if (!localStorage.getItem('ccna_sim_seen')) {
+          localStorage.setItem('ccna_sim_seen','1');
+          showSettings();
+        }
+      } catch(e2) {}
+    } catch(e) {
+      console.error('Boot error:', e);
+      txt.textContent='Error: '+e.message;
+      fill.style.background='#f44';
+    }
+  }, 100);
+}
+
+// Context menu disable
+document.addEventListener('contextmenu', e=>e.preventDefault());
+
+// Add CSS animation for fadeOut
+const style=document.createElement('style');
+style.textContent='@keyframes fadeOut{to{opacity:0}}';
+document.head.appendChild(style);
+
+// Start
+window.addEventListener('load', boot);
+</script>
+</body>
+</html>
