@@ -724,8 +724,8 @@ const CHAPTERS = [
         titleBn:'টাস্ক ০১ — রাউটার শনাক্ত করো',
         en:'Click on the Router device (R1) in the 3D world to select it.',
         bn:'3D জগতে Router ডিভাইস (R1)-এ ক্লিক করো এবং সিলেক্ট করো।',
-        hint:'Look for the grey box labeled R1 near the classroom building.',
-        hintBn:'ক্লাসরুম বিল্ডিংয়ের কাছে R1 লেখা ধূসর বাক্সটি খুঁজো।',
+        hint:'R1 is inside the Classroom building \u2014 walk in through the door.',
+        hintBn:'R1 ক্লাসরুম বিল্ডিংয়ের ভিতরে \u2014 দরজা দিয়ে ভিতরে যাও।',
         validate: ()=> selectedDevice && selectedDevice.id==='R1',
         xp:20
       },
@@ -735,8 +735,8 @@ const CHAPTERS = [
         titleBn:'টাস্ক ০২ — সুইচ শনাক্ত করো',
         en:'Click on the Switch device (SW1) to select it.',
         bn:'Switch ডিভাইস (SW1)-এ ক্লিক করো এবং সিলেক্ট করো।',
-        hint:'SW1 is the flat dark-blue box near the classroom.',
-        hintBn:'SW1 হলো ক্লাসরুমের কাছের সমতল গাঢ় নীল বাক্স।',
+        hint:'SW1 is inside the Classroom building, next to R1.',
+        hintBn:'SW1 ক্লাসরুম বিল্ডিংয়ের ভিতরে, R1-এর পাশে।',
         validate: ()=> selectedDevice && selectedDevice.id==='SW1',
         xp:20
       },
@@ -746,8 +746,8 @@ const CHAPTERS = [
         titleBn:'টাস্ক ০৩ — PC শনাক্ত করো',
         en:'Click on PC-1 to inspect it.',
         bn:'PC-1-এ ক্লিক করো এবং পরীক্ষা করো।',
-        hint:'PC-1 is a small white box near SW1.',
-        hintBn:'PC-1 হলো SW1-এর কাছে ছোট সাদা বাক্স।',
+        hint:'PC-1 is inside the Classroom building, near SW1.',
+        hintBn:'PC-1 ক্লাসরুম বিল্ডিংয়ের ভিতরে SW1-এর কাছে।',
         validate: ()=> selectedDevice && selectedDevice.id==='PC1',
         xp:20
       }
@@ -1181,8 +1181,8 @@ const CHAPTERS = [
         titleBn:'টাস্ক ২৭ — ওয়্যারলেস AP শনাক্ত করো',
         en:'Click on the Wireless Access Point (AP1) device in the world.',
         bn:'3D জগতে Wireless Access Point (AP1) ডিভাইসে ক্লিক করো।',
-        hint:'AP1 is near the university building — look for the white cylindrical device.',
-        hintBn:'AP1 ইউনিভার্সিটি বিল্ডিংয়ের কাছে — সাদা বেলনাকৃতির ডিভাইসটি খুঁজো।',
+        hint:'AP1 is inside the University building \u2014 white cylindrical device.',
+        hintBn:'AP1 ইউনিভার্সিটি বিল্ডিংয়ের ভিতরে \u2014 সাদা বেলনাকৃতির ডিভাইস।',
         validate: ()=> selectedDevice && selectedDevice.id==='AP1',
         xp:30
       }
@@ -1676,6 +1676,12 @@ function buildWorld() {
   addStreetLight(30,10); addStreetLight(-30,10);
   addStreetLight(80,-30); addStreetLight(-80,-30);
 
+  // Interior furniture
+  addDesk(-7,-57); addDesk(7,-57); addDesk(0,-62);
+  addDesk(74,26); addDesk(84,26);
+  addRack(-85,25); addRack(-82.5,25);
+  addRack(-8,91); addRack(-4,91); addRack(0,91); addRack(4,91); addRack(8,91);
+
   buildCars();
   buildClouds();
 }
@@ -1805,14 +1811,35 @@ function addRoad(cx, cz, length, width, mat, horizontal) {
 }
 
 function addBuilding(cx, cz, w, h, d, matWall, matRoof, label, labelColor) {
-  // Main walls
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mesh = new THREE.Mesh(geo, matWall);
-  mesh.position.set(cx, h/2, cz);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  
+  const wallT = 0.4;
+  const wallMat = matWall.clone();
+  wallMat.transparent = true;
+  wallMat.opacity = 0.5;
+  wallMat.side = THREE.DoubleSide;
+
+  // Interior floor
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), new THREE.MeshLambertMaterial({color:0x6a6f78}));
+  floor.position.set(cx, 0.08, cz);
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // Back wall
+  addWall(cx, cz-d/2, w, h, wallT, wallMat);
+  // Left & right walls
+  addWall(cx-w/2, cz, wallT, h, d-2*wallT, wallMat);
+  addWall(cx+w/2, cz, wallT, h, d-2*wallT, wallMat);
+  // Front wall with door gap in the middle
+  const doorW = Math.min(6, w*0.3);
+  const segW = (w - doorW)/2;
+  addWall(cx - doorW/2 - segW/2, cz+d/2, segW, h, wallT, wallMat);
+  addWall(cx + doorW/2 + segW/2, cz+d/2, segW, h, wallT, wallMat);
+  const lintelH = h - 4;
+  if (lintelH > 0.5) {
+    const lin = new THREE.Mesh(new THREE.BoxGeometry(doorW, lintelH, wallT), wallMat);
+    lin.position.set(cx, 4 + lintelH/2, cz+d/2);
+    scene.add(lin);
+  }
+
   // Roof
   const roofGeo = new THREE.BoxGeometry(w+0.5, 0.8, d+0.5);
   const roof = new THREE.Mesh(roofGeo, matRoof);
@@ -1820,8 +1847,45 @@ function addBuilding(cx, cz, w, h, d, matWall, matRoof, label, labelColor) {
   roof.castShadow = true;
   scene.add(roof);
 
-  // Label sprite
   addLabel(cx, h+2.5, cz, label, labelColor||0xffffff);
+}
+
+function addWall(x, z, sx, h, sz, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, h, sz), mat);
+  m.position.set(x, h/2, z);
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
+// ---- INTERIOR PROPS ----
+function addDesk(x, z, rot=0) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(4,0.15,2), new THREE.MeshLambertMaterial({color:0x8a6a48}));
+  top.position.y = 1.4;
+  top.castShadow = true;
+  g.add(top);
+  const legMat = new THREE.MeshLambertMaterial({color:0x3a4048});
+  [[-1.8,-0.8],[1.8,-0.8],[-1.8,0.8],[1.8,0.8]].forEach(([lx,lz]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12,1.4,0.12), legMat);
+    leg.position.set(lx,0.7,lz);
+    g.add(leg);
+  });
+  g.position.set(x,0,z);
+  g.rotation.y = rot;
+  scene.add(g);
+}
+
+function addRack(x, z) {
+  const rack = new THREE.Mesh(new THREE.BoxGeometry(1.6,4.2,1.2), new THREE.MeshLambertMaterial({color:0x14181e}));
+  rack.position.set(x,2.1,z);
+  rack.castShadow = true;
+  scene.add(rack);
+  for (let i=0;i<6;i++) {
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.05),
+      new THREE.MeshLambertMaterial({color: i%2?0x00ff66:0x22aaff, emissive: i%2?0x00ff66:0x22aaff, emissiveIntensity:0.9}));
+    led.position.set(x+0.5, 0.8+i*0.6, z+0.63);
+    scene.add(led);
+  }
 }
 
 function addWindowGrid(cx, cz, w, h, d) {
@@ -1833,7 +1897,7 @@ function addWindowGrid(cx, cz, w, h, d) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(ww,wh,0.1), matWin);
       win.position.set(
         cx - w/2 + (c+0.7)*(w/cols),
-        2 + r*3.5,
+        4.6 + r*3.5,
         cz + d/2 + 0.05
       );
       scene.add(win);
@@ -1901,82 +1965,82 @@ function buildDevices() {
 
 function setupNetworkDevices() {
   // CLASSROOM area devices
-  const R1 = NetworkState.addDevice('R1', 'router', 'Router', {x:5,z:-45});
+  const R1 = NetworkState.addDevice('R1', 'router', 'Router', {x:0,z:-64});
   NetworkState.addInterface('R1','g0/0',{ip:'',mask:'',status:'down'});
   NetworkState.addInterface('R1','g0/1',{ip:'',mask:'',status:'down'});
   NetworkState.addInterface('R1','g0/2',{ip:'',mask:'',status:'down'});
   R1.routingTable = [];
 
-  const SW1 = NetworkState.addDevice('SW1', 'switch', 'Switch', {x:-5,z:-45});
+  const SW1 = NetworkState.addDevice('SW1', 'switch', 'Switch', {x:-7,z:-56});
   for(let i=1;i<=24;i++) NetworkState.addInterface('SW1',`fa0/${i}`,{status:'down'});
   
-  const PC1 = NetworkState.addDevice('PC1', 'pc', 'PC-1', {x:-5,z:-55});
+  const PC1 = NetworkState.addDevice('PC1', 'pc', 'PC-1', {x:-9,z:-64});
   NetworkState.addInterface('PC1','e0',{status:'down'});
   
-  const PC2 = NetworkState.addDevice('PC2', 'pc', 'PC-2', {x:5,z:-55});
+  const PC2 = NetworkState.addDevice('PC2', 'pc', 'PC-2', {x:9,z:-64});
   NetworkState.addInterface('PC2','e0',{status:'down'});
 
   // CORPORATE OFFICE devices
-  const SW2 = NetworkState.addDevice('SW2', 'switch', 'SW2', {x:70,z:15});
+  const SW2 = NetworkState.addDevice('SW2', 'switch', 'SW2', {x:78,z:18});
   for(let i=1;i<=24;i++) NetworkState.addInterface('SW2',`fa0/${i}`,{status:'down'});
   
-  const PC3 = NetworkState.addDevice('PC3', 'pc', 'PC-3', {x:60,z:5});
+  const PC3 = NetworkState.addDevice('PC3', 'pc', 'PC-3', {x:71,z:10});
   NetworkState.addInterface('PC3','e0',{status:'down'});
   
-  const PC4 = NetworkState.addDevice('PC4', 'pc', 'PC-4', {x:70,z:5});
+  const PC4 = NetworkState.addDevice('PC4', 'pc', 'PC-4', {x:80,z:10});
   NetworkState.addInterface('PC4','e0',{status:'down'});
   
-  const SRV1 = NetworkState.addDevice('SRV1', 'server', 'Server-1', {x:80,z:5});
+  const SRV1 = NetworkState.addDevice('SRV1', 'server', 'Server-1', {x:88,z:10});
   NetworkState.addInterface('SRV1','e0',{status:'down'});
 
   // SERVER ROOM
-  const SRV2 = NetworkState.addDevice('SRV2', 'server', 'Server-2', {x:-80,z:15});
+  const SRV2 = NetworkState.addDevice('SRV2', 'server', 'Server-2', {x:-84,z:18});
   NetworkState.addInterface('SRV2','e0',{status:'down'});
   
-  const SRV3 = NetworkState.addDevice('SRV3', 'server', 'Server-3', {x:-75,z:15});
+  const SRV3 = NetworkState.addDevice('SRV3', 'server', 'Server-3', {x:-76,z:18});
   NetworkState.addInterface('SRV3','e0',{status:'down'});
 
   // DATA CENTER
-  const R2 = NetworkState.addDevice('R2', 'router', 'R2', {x:0,z:70});
+  const R2 = NetworkState.addDevice('R2', 'router', 'R2', {x:0,z:72});
   NetworkState.addInterface('R2','g0/0',{status:'down'});
   NetworkState.addInterface('R2','g0/1',{status:'down'});
   R2.routingTable = [];
 
-  const SW3 = NetworkState.addDevice('SW3', 'switch-l3', 'L3-SW1', {x:-5,z:75});
+  const SW3 = NetworkState.addDevice('SW3', 'switch-l3', 'L3-SW1', {x:-8,z:80});
   for(let i=1;i<=24;i++) NetworkState.addInterface('SW3',`fa0/${i}`,{status:'down'});
   for(let i=0;i<=3;i++) NetworkState.addInterface('SW3',`g0/${i}`,{status:'down'});
   
   // UNIVERSITY
-  const R3 = NetworkState.addDevice('R3', 'router', 'R3', {x:115,z:-15});
+  const R3 = NetworkState.addDevice('R3', 'router', 'R3', {x:112,z:-20});
   NetworkState.addInterface('R3','g0/0',{status:'down'});
   NetworkState.addInterface('R3','g0/1',{status:'down'});
   R3.routingTable = [];
   
-  const AP1 = NetworkState.addDevice('AP1', 'ap', 'AP-1', {x:120,z:-30});
+  const AP1 = NetworkState.addDevice('AP1', 'ap', 'AP-1', {x:127,z:-28});
   NetworkState.addInterface('AP1','wlan0',{status:'up'});
   NetworkState.addInterface('AP1','e0',{status:'down'});
   
-  const LAPTOP1 = NetworkState.addDevice('LAPTOP1', 'laptop', 'Laptop-1', {x:125,z:-25});
+  const LAPTOP1 = NetworkState.addDevice('LAPTOP1', 'laptop', 'Laptop-1', {x:131,z:-14});
   NetworkState.addInterface('LAPTOP1','wlan0',{status:'down'});
 
   // NOC
-  const FW1 = NetworkState.addDevice('FW1', 'firewall', 'Firewall', {x:-120,z:-15});
+  const FW1 = NetworkState.addDevice('FW1', 'firewall', 'Firewall', {x:-118,z:-20});
   NetworkState.addInterface('FW1','e0',{status:'down'});
   NetworkState.addInterface('FW1','e1',{status:'down'});
   
-  const NOC_PC = NetworkState.addDevice('NOC1', 'pc', 'NOC-PC', {x:-130,z:-25});
+  const NOC_PC = NetworkState.addDevice('NOC1', 'pc', 'NOC-PC', {x:-127,z:-26});
   NetworkState.addInterface('NOC1','e0',{status:'down'});
 }
 
 const DEVICE_COLORS = {
-  router: 0x223355,
-  switch: 0x1a2a4a,
-  'switch-l3': 0x1a3a3a,
-  pc: 0x2a2a2a,
-  server: 0x1a1a3a,
-  firewall: 0x3a1a1a,
-  ap: 0x2a3a2a,
-  laptop: 0x2a2a2a,
+  router: 0x39424e,
+  switch: 0x2f3944,
+  'switch-l3': 0x2f4444,
+  pc: 0xd8d3c8,
+  server: 0x1c2026,
+  firewall: 0x5a1f1f,
+  ap: 0xe8e8e8,
+  laptop: 0x3c4650,
 };
 const DEVICE_EMISSIVE = {
   router: 0x001133,
@@ -2033,8 +2097,57 @@ function createDeviceMesh(dev) {
   if (type==='pc' || type==='laptop' || type==='server') {
     const scrMat = new THREE.MeshLambertMaterial({color:0x0e2a44, emissive:0x1a567e, emissiveIntensity:0.8});
     const scr = new THREE.Mesh(new THREE.BoxGeometry(w*0.85, h*0.55, 0.1), scrMat);
-    scr.position.set(0, h*0.3, d/2+0.12);
+    if (type==='laptop') {
+      scr.rotation.x = -0.5;
+      scr.position.set(0, h*0.5, d*0.25);
+    } else {
+      scr.position.set(0, h*0.3, d/2+0.12);
+    }
     mesh.add(scr);
+  }
+
+  // Top vent grille — routers & switches
+  if (type==='router' || type==='switch' || type==='switch-l3') {
+    const ventMat = new THREE.MeshLambertMaterial({color:0x12161d});
+    for (let i=0;i<5;i++) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(w*0.6, 0.06, 0.15), ventMat);
+      vent.position.set(0, h/2+0.02, -d*0.25 + i*(d*0.5/4));
+      mesh.add(vent);
+    }
+  }
+
+  // Server rack units with status LEDs
+  if (type==='server') {
+    const slotMat = new THREE.MeshLambertMaterial({color:0x0d1015});
+    for (let i=0;i<5;i++) {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(w*0.8, 0.35, 0.1), slotMat);
+      slot.position.set(0, -h/2+0.8+i*(h-1.4)/4, d/2+0.05);
+      mesh.add(slot);
+      const sledMat = new THREE.MeshLambertMaterial({color:0x00ff66, emissive:0x00ff66, emissiveIntensity:0.9});
+      const sled = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.12,0.06), sledMat);
+      sled.position.set(w*0.28, slot.position.y, d/2+0.13);
+      mesh.add(sled);
+    }
+  }
+
+  // Firewall warning stripes
+  if (type==='firewall') {
+    const stripeMat = new THREE.MeshLambertMaterial({color:0xd94040, emissive:0x801010, emissiveIntensity:0.5});
+    for (let i=0;i<3;i++) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(w-0.4, 0.12, 0.06), stripeMat);
+      st.position.set(0, -h/4 + i*h/4, d/2+0.04);
+      mesh.add(st);
+    }
+  }
+
+  // PC power button + keyboard
+  if (type==='pc') {
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(w*0.9, 0.12, d*0.5), new THREE.MeshLambertMaterial({color:0x2a2f38}));
+    kb.position.set(0, 0.06, d/2+0.5);
+    mesh.add(kb);
+    const pbtn = new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8), new THREE.MeshLambertMaterial({color:0x66ff99, emissive:0x22cc55, emissiveIntensity:0.9}));
+    pbtn.position.set(w*0.3, h*0.3, d/2+0.03);
+    mesh.add(pbtn);
   }
 
   // Antennas on routers & AP
@@ -2069,17 +2182,29 @@ function createDeviceMesh(dev) {
 
 function addDeviceLabel(parentMesh, text, yOffset) {
   const canvas = document.createElement('canvas');
-  canvas.width=128; canvas.height=32;
+  canvas.width=256; canvas.height=64;
   const ctx = canvas.getContext('2d');
-  ctx.font='bold 14px monospace';
-  ctx.fillStyle='#44aaff';
+  const r=14;
+  ctx.beginPath();
+  ctx.moveTo(r,4); ctx.lineTo(252-r,4); ctx.quadraticCurveTo(252,4,252,4+r);
+  ctx.lineTo(252,60-r); ctx.quadraticCurveTo(252,60,252-r,60);
+  ctx.lineTo(r,60); ctx.quadraticCurveTo(4,60,4,60-r);
+  ctx.lineTo(4,4+r); ctx.quadraticCurveTo(4,4,r,4); ctx.closePath();
+  ctx.fillStyle='rgba(6,14,28,0.85)';
+  ctx.fill();
+  ctx.strokeStyle='rgba(80,160,240,0.8)';
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.font='bold 24px monospace';
+  ctx.fillStyle='#7dd3fc';
   ctx.textAlign='center';
-  ctx.fillText(text,64,22);
+  ctx.fillText(text,128,41);
   const tex = new THREE.CanvasTexture(canvas);
-  const mat = new THREE.SpriteMaterial({map:tex,transparent:true});
+  const mat = new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
   const sprite = new THREE.Sprite(mat);
   sprite.position.set(0,yOffset+0.5,0);
-  sprite.scale.set(5,1.25,1);
+  sprite.scale.set(7,1.75,1);
+  sprite.renderOrder = 10;
   parentMesh.add(sprite);
 }
 
