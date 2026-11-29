@@ -6,133 +6,150 @@
 <title>CCNA 3D Network Engineer Simulator</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0e1a;color:#e0e8f0;font-family:'Courier New',monospace;overflow:hidden;width:100vw;height:100vh}
+:root{
+--bg:#0a1220;--panel:rgba(13,22,38,.88);--border:rgba(96,150,210,.22);--border-hi:rgba(96,180,255,.5);
+--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--err:#f87171;--text:#dce8f5;--muted:#8aa0ba;
+}
+body{background:#0a1220;color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,'Noto Sans Bengali','Hind Siliguri',sans-serif;overflow:hidden;width:100vw;height:100vh}
 #canvas-container{position:fixed;top:0;left:0;width:100%;height:100%}
 #canvas-container canvas{display:block}
 
 /* TOP BAR */
-#topbar{position:fixed;top:0;left:0;right:0;height:48px;background:linear-gradient(135deg,rgba(10,20,40,0.95),rgba(5,15,30,0.95));border-bottom:1px solid #1a3a6a;display:flex;align-items:center;padding:0 16px;gap:16px;z-index:100;backdrop-filter:blur(8px)}
-#topbar .logo{font-size:14px;font-weight:700;color:#4af;letter-spacing:2px;white-space:nowrap}
-#topbar .sep{width:1px;height:28px;background:#1a3a6a}
-#xp-bar-wrap{display:flex;align-items:center;gap:8px;flex:1}
-#level-badge{background:#1a3a6a;border:1px solid #4af;border-radius:4px;padding:2px 8px;font-size:11px;color:#4af;white-space:nowrap}
-#xp-bar{flex:1;max-width:200px;height:8px;background:#0a1a2a;border-radius:4px;overflow:hidden;border:1px solid #1a3a6a}
-#xp-fill{height:100%;background:linear-gradient(90deg,#0af,#4af);border-radius:4px;transition:width 0.5s}
-#xp-text{font-size:10px;color:#8aab}
-#chapter-info{font-size:11px;color:#8ab;text-align:center;flex:1}
+#topbar{position:fixed;top:0;left:0;right:0;height:52px;background:linear-gradient(180deg,rgba(12,22,40,.97),rgba(8,15,30,.93));border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:14px;z-index:100;backdrop-filter:blur(10px);box-shadow:0 2px 18px rgba(0,0,0,.35)}
+#topbar .logo{font-size:14px;font-weight:700;color:var(--accent);letter-spacing:1.5px;white-space:nowrap}
+#topbar .sep{width:1px;height:26px;background:var(--border)}
+#xp-bar-wrap{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+#level-badge{background:linear-gradient(135deg,#123a5c,#1a4a7a);border:1px solid var(--border-hi);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap}
+#xp-bar{flex:1;max-width:220px;height:8px;background:rgba(8,18,32,.9);border-radius:4px;overflow:hidden;border:1px solid var(--border)}
+#xp-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#22d3ee);border-radius:4px;transition:width .5s;box-shadow:0 0 10px rgba(56,189,248,.55)}
+#xp-text{font-size:10px;color:var(--muted);white-space:nowrap}
+#chapter-info{font-size:12px;color:var(--muted);text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #topbar-btns{display:flex;gap:8px}
-.topbtn{background:rgba(26,58,106,0.6);border:1px solid #1a3a6a;color:#8ab;padding:4px 10px;border-radius:4px;font-size:11px;cursor:pointer;transition:all 0.2s;font-family:inherit}
-.topbtn:hover{background:#1a3a6a;color:#4af}
+.topbtn{background:rgba(30,60,105,.45);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit;font-weight:600}
+.topbtn:hover{background:rgba(56,120,200,.4);border-color:var(--border-hi);color:#fff}
+.lang-btn{border-color:var(--border-hi);color:var(--accent);font-weight:700}
+
+/* PANELS (shared look) */
+#task-hud,#progress-panel,#device-panel,#packet-monitor,#topology-panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:90;position:fixed}
 
 /* TASK HUD - LEFT */
-#task-hud{position:fixed;top:60px;left:12px;width:300px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:14px;z-index:90;backdrop-filter:blur(8px)}
-#task-hud .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;border-bottom:1px solid #1a3a6a;padding-bottom:6px}
-#task-num{font-size:12px;color:#fa0;font-weight:700;margin-bottom:4px}
-#task-en{font-size:12px;color:#cde;line-height:1.5;margin-bottom:8px}
-#task-bn{font-size:12px;color:#acd;line-height:1.6;margin-bottom:10px;border-top:1px solid #1a2a3a;padding-top:8px}
-#task-status{font-size:11px;padding:6px 10px;border-radius:4px;background:#0a1a2a;border:1px solid #1a3a6a;color:#8ab}
-#task-status.success{background:rgba(0,100,40,0.3);border-color:#0a4;color:#0f6}
-#task-status.error{background:rgba(100,20,20,0.3);border-color:#a44;color:#f88}
-#hint-btn{margin-top:8px;width:100%;background:rgba(26,58,106,0.4);border:1px solid #1a3a6a;color:#8ab;padding:5px;border-radius:4px;font-size:11px;cursor:pointer;font-family:inherit}
-#hint-btn:hover{background:#1a3a6a;color:#4af}
-#hint-text{margin-top:6px;font-size:11px;color:#fa0;display:none;line-height:1.5}
+#task-hud{top:64px;left:14px;width:320px;padding:16px}
+#task-hud .hud-title,#progress-panel .hud-title,#packet-monitor .hud-title,#topology-panel .hud-title{font-size:10px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:7px;display:flex;align-items:center;gap:6px}
+#task-hud .hud-title::before,#progress-panel .hud-title::before{content:'';display:inline-block;width:3px;height:11px;background:var(--accent);border-radius:2px}
+#task-num{font-size:13px;color:var(--warn);font-weight:700;margin-bottom:6px}
+#task-en{font-size:12px;color:#c9d9ec;line-height:1.55;margin-bottom:8px}
+#task-bn{font-size:13px;color:#c2d6ea;line-height:1.7;margin-bottom:10px;border-top:1px dashed var(--border);padding-top:9px}
+#task-status{font-size:11px;padding:7px 11px;border-radius:8px;background:rgba(10,25,45,.8);border:1px solid var(--border);color:var(--muted);transition:all .3s}
+#task-status.success{background:rgba(16,80,50,.35);border-color:rgba(52,211,153,.5);color:var(--ok)}
+#task-status.error{background:rgba(90,20,20,.35);border-color:rgba(248,113,113,.5);color:var(--err)}
+#hint-btn{margin-top:10px;width:100%;background:rgba(30,60,105,.4);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .2s}
+#hint-btn:hover{background:rgba(56,120,200,.4);border-color:var(--border-hi);color:#fff}
+#hint-text{margin-top:8px;font-size:12px;color:var(--warn);display:none;line-height:1.6;background:rgba(60,45,10,.25);border:1px dashed rgba(251,191,36,.35);border-radius:8px;padding:8px 10px}
 
-/* PROGRESS - LEFT BOTTOM */
-#progress-panel{position:fixed;bottom:160px;left:12px;width:300px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:12px;z-index:90;backdrop-filter:blur(8px)}
-#progress-panel .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
-.ch-row{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:11px}
-.ch-dot{width:8px;height:8px;border-radius:50%;border:1px solid #1a3a6a;flex-shrink:0}
-.ch-dot.done{background:#0a6;border-color:#0a6}
-.ch-dot.active{background:#4af;border-color:#4af}
-.ch-dot.locked{background:#0a1020}
-.ch-name{color:#7ab;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch-name.active{color:#4af;font-weight:700}
+/* PROGRESS */
+#progress-panel{bottom:170px;left:14px;width:320px;padding:13px}
+.ch-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11px}
+.ch-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--border);flex-shrink:0;transition:all .3s}
+.ch-dot.done{background:var(--ok);border-color:var(--ok);box-shadow:0 0 6px rgba(52,211,153,.7)}
+.ch-dot.active{background:var(--accent);border-color:var(--accent);box-shadow:0 0 6px rgba(56,189,248,.7)}
+.ch-dot.locked{background:#101c2c}
+.ch-name{color:#9db3cc;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-name.active{color:var(--accent);font-weight:700}
 
-/* DEVICE PANEL - RIGHT */
-#device-panel{position:fixed;top:60px;right:12px;width:280px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:14px;z-index:90;backdrop-filter:blur(8px);display:none}
-#device-panel .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;border-bottom:1px solid #1a3a6a;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
-#device-close{cursor:pointer;color:#8ab;font-size:14px;line-height:1}
-#dev-name{font-size:14px;color:#4af;font-weight:700;margin-bottom:4px}
-#dev-type{font-size:11px;color:#8ab;margin-bottom:10px}
-#dev-interfaces{font-size:11px;color:#cde;line-height:1.8}
-#dev-interfaces .iface{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid rgba(26,58,106,0.3)}
-#dev-interfaces .iface .iname{color:#4af;min-width:70px}
-#dev-interfaces .iface .istatus{font-size:10px;padding:1px 6px;border-radius:3px}
-.istatus.up{background:rgba(0,80,20,0.4);color:#0d6;border:1px solid #0a4}
-.istatus.down{background:rgba(80,10,10,0.4);color:#d44;border:1px solid #a22}
-#open-cli-btn{margin-top:10px;width:100%;background:linear-gradient(135deg,#0a2a5a,#1a3a7a);border:1px solid #2a5aaa;color:#4af;padding:7px;border-radius:4px;font-size:12px;cursor:pointer;font-weight:700;font-family:inherit}
-#open-cli-btn:hover{background:linear-gradient(135deg,#1a3a7a,#2a4a9a)}
-#connect-cable-btn{margin-top:6px;width:100%;background:rgba(26,58,106,0.4);border:1px solid #1a3a6a;color:#8ab;padding:6px;border-radius:4px;font-size:11px;cursor:pointer;font-family:inherit}
-#connect-cable-btn:hover{background:#1a3a6a;color:#4af}
+/* DEVICE PANEL */
+#device-panel{top:64px;right:14px;width:300px;padding:16px;display:none}
+#device-panel .hud-title{font-size:10px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+#device-close{cursor:pointer;color:var(--muted);font-size:15px;line-height:1;padding:2px 6px;border-radius:6px}
+#device-close:hover{color:var(--err);background:rgba(248,113,113,.12)}
+#dev-name{font-size:15px;color:var(--accent);font-weight:700;margin-bottom:3px}
+#dev-type{font-size:11px;color:var(--muted);margin-bottom:12px;padding-bottom:8px;border-bottom:1px dashed var(--border)}
+#dev-interfaces{font-size:11px;color:#c9d9ec;max-height:200px;overflow-y:auto}
+#dev-interfaces .iface{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid rgba(96,150,210,.12);border-radius:4px}
+#dev-interfaces .iface:hover{background:rgba(56,120,200,.08)}
+#dev-interfaces .iface .iname{color:var(--accent);min-width:66px;font-weight:600}
+#dev-interfaces .iface .istatus{font-size:9px;padding:2px 7px;border-radius:10px;margin-left:auto;font-weight:700;letter-spacing:.5px}
+.istatus.up{background:rgba(16,80,50,.5);color:var(--ok);border:1px solid rgba(52,211,153,.5)}
+.istatus.down{background:rgba(80,20,20,.4);color:var(--err);border:1px solid rgba(248,113,113,.4)}
+#open-cli-btn{margin-top:12px;width:100%;background:linear-gradient(135deg,#0d5a8a,#1272b0);border:1px solid rgba(96,180,255,.55);color:#e8f6ff;padding:9px;border-radius:9px;font-size:12px;cursor:pointer;font-weight:700;font-family:inherit;transition:all .2s;box-shadow:0 4px 14px rgba(14,116,176,.35)}
+#open-cli-btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+#connect-cable-btn{margin-top:8px;width:100%;background:rgba(30,60,105,.4);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:9px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .2s}
+#connect-cable-btn:hover{background:rgba(56,120,200,.4);border-color:var(--border-hi);color:#fff}
 
 /* CLI TERMINAL */
-#cli-overlay{position:fixed;bottom:0;left:0;right:0;height:280px;background:rgba(2,8,18,0.97);border-top:2px solid #1a4a8a;z-index:200;display:none;flex-direction:column}
-#cli-header{padding:6px 14px;background:rgba(10,25,55,0.9);border-bottom:1px solid #1a3a6a;display:flex;align-items:center;justify-content:space-between}
-#cli-device-name{font-size:12px;color:#4af;font-weight:700}
-#cli-close{cursor:pointer;color:#8ab;font-size:16px;padding:0 4px}
-#cli-output{flex:1;overflow-y:auto;padding:8px 14px;font-size:12px;line-height:1.6;color:#0d8}
-#cli-output .cmd-line{color:#cde}
-#cli-output .err-line{color:#f66}
-#cli-output .info-line{color:#fa0}
-#cli-output .ok-line{color:#0d6}
-#cli-input-wrap{display:flex;padding:6px 14px;border-top:1px solid #1a2a3a;gap:8px;align-items:center}
-#cli-prompt{color:#4af;font-size:12px;white-space:nowrap}
-#cli-input{flex:1;background:transparent;border:none;color:#0d8;font-family:'Courier New',monospace;font-size:12px;outline:none;caret-color:#4af}
+#cli-overlay{position:fixed;bottom:0;left:0;right:0;height:300px;background:rgba(3,9,18,.97);border-top:2px solid rgba(96,180,255,.4);z-index:200;display:none;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+#cli-header{padding:8px 16px;background:rgba(14,28,52,.95);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+#cli-device-name{font-size:12px;color:var(--accent);font-weight:700;font-family:'Courier New',monospace}
+#cli-close{cursor:pointer;color:var(--muted);font-size:14px;padding:3px 8px;border-radius:6px}
+#cli-close:hover{color:var(--err);background:rgba(248,113,113,.12)}
+#cli-output{flex:1;overflow-y:auto;padding:10px 16px;font-size:12px;line-height:1.65;color:#4ade80;font-family:'Courier New',monospace}
+#cli-output .cmd-line{color:#dbeafe}
+#cli-output .err-line{color:var(--err)}
+#cli-output .info-line{color:var(--warn)}
+#cli-output .ok-line{color:var(--ok)}
+#cli-input-wrap{display:flex;padding:8px 16px;border-top:1px solid rgba(96,150,210,.15);gap:10px;align-items:center;background:rgba(10,20,38,.6)}
+#cli-prompt{color:var(--accent);font-size:12px;white-space:nowrap;font-family:'Courier New',monospace;font-weight:700}
+#cli-input{flex:1;background:transparent;border:none;color:#4ade80;font-family:'Courier New',monospace;font-size:12px;outline:none;caret-color:var(--accent)}
 
 /* MINIMAP */
-#minimap{position:fixed;bottom:160px;right:12px;width:160px;height:160px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;overflow:hidden;z-index:90}
+#minimap{position:fixed;bottom:14px;right:14px;width:170px;height:170px;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #minimap-canvas{width:100%;height:100%}
-#minimap-label{position:absolute;top:4px;left:6px;font-size:9px;color:#4af;letter-spacing:1px}
+#minimap-label{position:absolute;top:6px;left:8px;font-size:9px;color:var(--accent);letter-spacing:1.5px;font-weight:700}
 
 /* PACKET MONITOR */
-#packet-monitor{position:fixed;bottom:12px;left:12px;width:300px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:10px;z-index:90;backdrop-filter:blur(8px)}
-#packet-monitor .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
-#packet-log{font-size:10px;color:#6ab;line-height:1.6;max-height:70px;overflow-y:auto}
-#packet-log .pkt{color:#0af}
-#packet-log .pkt-ok{color:#0a6}
-#packet-log .pkt-fail{color:#a40}
+#packet-monitor{bottom:14px;left:14px;width:320px;padding:12px}
+#packet-log{font-size:10px;color:#7d95b0;line-height:1.6;max-height:72px;overflow-y:auto;font-family:'Courier New',monospace}
+#packet-log .pkt{color:#38bdf8}
+#packet-log .pkt-ok{color:var(--ok)}
+#packet-log .pkt-fail{color:var(--warn)}
 
-/* MINIMAP bottom */
-#minimap{bottom:12px}
+/* VIEW TOOLBAR */
+#view-toolbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:95}
+#view-toolbar button{width:44px;height:44px;border-radius:50%;background:rgba(13,22,38,.92);border:1px solid var(--border);color:var(--accent);font-size:18px;cursor:pointer;backdrop-filter:blur(8px);transition:all .2s;box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:inherit;line-height:1}
+#view-toolbar button:hover{background:rgba(56,120,200,.45);border-color:var(--border-hi);color:#fff;transform:translateY(-3px)}
 
 /* SUCCESS OVERLAY */
-#success-overlay{position:fixed;inset:0;background:rgba(0,30,10,0.4);z-index:300;display:none;align-items:center;justify-content:center;pointer-events:none}
-#success-box{background:rgba(0,60,20,0.95);border:2px solid #0a6;border-radius:12px;padding:30px 50px;text-align:center;animation:popIn 0.4s ease}
-@keyframes popIn{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
-#success-box .s-icon{font-size:40px;margin-bottom:10px}
-#success-box .s-title{font-size:18px;color:#0d6;font-weight:700;margin-bottom:6px}
-#success-box .s-msg{font-size:13px;color:#8dc}
+#success-overlay{position:fixed;inset:0;background:rgba(4,40,20,.35);z-index:300;display:none;align-items:center;justify-content:center;pointer-events:none}
+#success-box{background:rgba(6,50,28,.96);border:2px solid var(--ok);border-radius:16px;padding:32px 54px;text-align:center;animation:popIn .4s ease;box-shadow:0 0 60px rgba(52,211,153,.35)}
+@keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+#success-box .s-icon{font-size:42px;margin-bottom:10px}
+#success-box .s-title{font-size:19px;color:var(--ok);font-weight:700;margin-bottom:6px}
+#success-box .s-msg{font-size:13px;color:#a7e3c8}
 
-/* CABLE CONNECT MODE */
-#cable-mode-banner{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(200,100,0,0.9);border:1px solid #fa0;border-radius:6px;padding:8px 20px;font-size:12px;color:#ff0;z-index:150;display:none}
+/* CABLE MODE */
+#cable-mode-banner{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(146,64,14,.92);border:1px solid var(--warn);border-radius:10px;padding:9px 22px;font-size:12px;color:#fde68a;z-index:150;display:none;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 
-/* SETTINGS / INFO MODAL */
-#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:400;display:none;align-items:center;justify-content:center}
-#modal-box{background:#060f20;border:1px solid #1a4a8a;border-radius:10px;padding:24px;width:400px;max-width:90vw;max-height:80vh;overflow-y:auto}
-#modal-box h2{color:#4af;font-size:16px;margin-bottom:16px;border-bottom:1px solid #1a3a6a;padding-bottom:10px}
-#modal-box p,#modal-box li{font-size:12px;color:#8ab;line-height:1.7;margin-bottom:6px}
-#modal-box h3{color:#fa0;font-size:13px;margin:12px 0 6px}
-#modal-close{margin-top:16px;width:100%;background:#1a3a6a;border:1px solid #2a5aaa;color:#4af;padding:8px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px}
-.modal-key{background:#0a1a2a;border:1px solid #1a3a6a;padding:1px 6px;border-radius:3px;color:#fa0;font-size:11px}
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(2,6,14,.75);z-index:400;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#modal-box{background:#0b1526;border:1px solid var(--border-hi);border-radius:16px;padding:26px;width:430px;max-width:92vw;max-height:82vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#modal-box h2{color:var(--accent);font-size:16px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:10px}
+#modal-box p,#modal-box li{font-size:12px;color:#9db3cc;line-height:1.75;margin-bottom:6px}
+#modal-box h3{color:var(--warn);font-size:13px;margin:14px 0 6px}
+#modal-close{margin-top:18px;width:100%;background:linear-gradient(135deg,#0d5a8a,#1272b0);border:1px solid rgba(96,180,255,.55);color:#e8f6ff;padding:10px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700}
+.modal-key{background:rgba(10,25,45,.9);border:1px solid var(--border);padding:2px 8px;border-radius:5px;color:var(--warn);font-size:11px;font-family:'Courier New',monospace}
 
 /* WEBGL FALLBACK */
-#webgl-fallback{position:fixed;inset:0;background:#0a0e1a;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:999}
-#webgl-fallback h2{color:#f44;font-size:20px}
-#webgl-fallback p{color:#8ab;font-size:13px;text-align:center;max-width:400px}
+#webgl-fallback{position:fixed;inset:0;background:#0a1220;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:999}
+#webgl-fallback h2{color:var(--err);font-size:20px}
+#webgl-fallback p{color:var(--muted);font-size:13px;text-align:center;max-width:420px;line-height:1.7}
 
 /* SCROLLBARS */
-::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-track{background:#0a1020}
-::-webkit-scrollbar-thumb{background:#1a3a6a;border-radius:2px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:rgba(8,16,30,.6)}
+::-webkit-scrollbar-thumb{background:rgba(96,150,210,.35);border-radius:3px}
 
 /* TOPOLOGY */
-#topology-panel{position:fixed;top:60px;left:50%;transform:translateX(-50%);width:220px;background:rgba(5,15,35,0.92);border:1px solid #1a4a8a;border-radius:8px;padding:12px;z-index:90;backdrop-filter:blur(8px);display:none}
-#topology-panel .hud-title{font-size:10px;color:#4af;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
-#topo-canvas{width:100%;height:140px;background:#020810;border-radius:4px}
+#topology-panel{top:64px;left:50%;transform:translateX(-50%);width:230px;padding:13px}
+#topo-canvas{width:100%;height:140px;background:#040b16;border-radius:8px;border:1px solid var(--border)}
 
-/* LANGUAGE TOGGLE */
-.lang-btn{border-color:#2a5aaa;color:#4af;font-weight:700}
-body.lang-bn{font-family:'Noto Sans Bengali','Hind Siliguri','SolaimanLipi','Courier New',sans-serif}
+/* LOADING */
+#loading-screen{position:fixed;inset:0;background:#0a1220;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#loading-screen h2{color:var(--accent);font-size:22px;letter-spacing:4px}
+#loading-bar{width:320px;height:5px;background:rgba(8,18,32,.9);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+#loading-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#22d3ee);border-radius:3px;width:0%;transition:width .3s}
+#loading-text{font-size:12px;color:var(--accent)}
+
+/* LANGUAGE / BANGLA */
+body.lang-bn{font-family:'Noto Sans Bengali','Hind Siliguri','SolaimanLipi','Segoe UI',sans-serif}
 body.lang-bn #cli-input,body.lang-bn #cli-output,body.lang-bn #cli-prompt,body.lang-bn #cli-device-name{font-family:'Courier New',monospace}
 body.lang-bn #task-en{display:none}
 body:not(.lang-bn) #task-bn{display:none}
@@ -142,31 +159,26 @@ body:not(.lang-bn) #modal-content-bn{display:none}
 
 /* MOBILE / RESPONSIVE */
 @media(max-width:900px){
-#task-hud{width:250px;padding:10px}
+#task-hud{width:250px;padding:12px}
 #progress-panel{width:250px}
-#device-panel{width:240px}
-#minimap{width:110px;height:110px}
+#device-panel{width:250px}
+#minimap{width:115px;height:115px}
 #packet-monitor{width:250px}
 }
 @media(max-width:640px){
-#topbar{height:auto;min-height:48px;flex-wrap:wrap;padding:6px 10px;gap:8px}
+#topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:8px 10px;gap:8px}
 #chapter-info{display:none}
 #xp-bar{max-width:110px}
-#task-hud{width:calc(100vw - 24px);max-width:360px;top:64px}
+#task-hud{width:calc(100vw - 24px);max-width:360px;top:66px}
 #progress-panel,#minimap,#packet-monitor{display:none}
 #device-panel{width:calc(100vw - 24px);max-width:320px}
-.topbtn{padding:7px 12px;font-size:12px}
-#cli-overlay{height:45vh}
+.topbtn{padding:8px 13px;font-size:12px}
+#cli-overlay{height:48vh}
 #modal-box{width:92vw}
-#hint-btn,#open-cli-btn,#connect-cable-btn{padding:9px;font-size:13px}
+#hint-btn,#open-cli-btn,#connect-cable-btn{padding:10px;font-size:13px}
+#view-toolbar{bottom:12px}
+#view-toolbar button{width:46px;height:46px}
 }
-
-/* LOADING */
-#loading-screen{position:fixed;inset:0;background:#0a0e1a;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-#loading-screen h2{color:#4af;font-size:22px;letter-spacing:3px}
-#loading-bar{width:300px;height:4px;background:#0a1a2a;border-radius:2px;overflow:hidden;border:1px solid #1a3a6a}
-#loading-fill{height:100%;background:linear-gradient(90deg,#0af,#4af);border-radius:2px;width:0%;transition:width 0.3s}
-#loading-text{font-size:12px;color:#4af}
 </style>
 </head>
 <body>
@@ -260,6 +272,14 @@ body:not(.lang-bn) #modal-content-bn{display:none}
   </div>
 </div>
 
+<!-- VIEW TOOLBAR -->
+<div id="view-toolbar">
+  <button onclick="zoomBy(-30)" title="Zoom In">+</button>
+  <button onclick="zoomBy(30)" title="Zoom Out">−</button>
+  <button onclick="resetView()" title="Reset View">⟲</button>
+  <button onclick="topView()" title="Top View">⌖</button>
+</div>
+
 <!-- MINIMAP -->
 <div id="minimap">
   <canvas id="minimap-canvas" width="160" height="160"></canvas>
@@ -291,6 +311,7 @@ body:not(.lang-bn) #modal-content-bn{display:none}
     <p><span class="modal-key">Scroll</span> Zoom in/out</p>
     <p><span class="modal-key">W A S D</span> or <span class="modal-key">↑ ↓ ← →</span> Move camera</p>
     <p><span class="modal-key">Double Click</span> Focus on device</p>
+    <p><span class="modal-key">On-screen Buttons</span> Zoom / Reset / Top view — bottom center of screen</p>
     <h3>Touch (Mobile / Tablet)</h3>
     <p><span class="modal-key">1 Finger Drag</span> Rotate view</p>
     <p><span class="modal-key">2 Finger Pinch</span> Zoom in/out</p>
@@ -313,6 +334,7 @@ body:not(.lang-bn) #modal-content-bn{display:none}
     <p><span class="modal-key">স্ক্রল</span> জুম ইন/আউট</p>
     <p><span class="modal-key">W A S D</span> অথবা <span class="modal-key">↑ ↓ ← →</span> ক্যামেরা সরাও</p>
     <p><span class="modal-key">ডাবল ক্লিক</span> ডিভাইসে ফোকাস করো</p>
+    <p><span class="modal-key">স্ক্রিন বাটন</span> জুম / রিসেট / টপ ভিউ — স্ক্রিনের নিচের মাঝখানে</p>
     <h3>টাচ (মোবাইল / ট্যাব)</h3>
     <p><span class="modal-key">১ আঙুল ড্র্যাগ</span> ভিউ ঘোরাও</p>
     <p><span class="modal-key">২ আঙুল পিঞ্চ</span> জুম ইন/আউট</p>
@@ -1333,6 +1355,50 @@ let isDragging = false, lastMouseX=0, lastMouseY=0;
 let mouseButton = -1;
 let cameraTarget = new THREE.Vector3(0,0,0);
 
+// Smooth camera orbit state
+let camSph = {theta: 0, phi: 1.05, dist: 170};
+let camSphTarget = {theta: 0, phi: 1.05, dist: 170};
+
+function updateCameraSpherical() {
+  const offset = new THREE.Vector3().subVectors(camera.position, cameraTarget);
+  const s = new THREE.Spherical().setFromVector3(offset);
+  camSph.theta = camSphTarget.theta = s.theta;
+  camSph.phi = camSphTarget.phi = s.phi;
+  camSph.dist = camSphTarget.dist = s.radius;
+}
+
+function updateCamera(deltaT) {
+  const k = 1 - Math.pow(0.002, Math.min(deltaT, 0.1));
+  camSph.theta += (camSphTarget.theta - camSph.theta) * k;
+  camSph.phi += (camSphTarget.phi - camSph.phi) * k;
+  camSph.dist += (camSphTarget.dist - camSph.dist) * k;
+  const offset = new THREE.Vector3().setFromSphericalCoords(camSph.dist, camSph.phi, camSph.theta);
+  camera.position.copy(cameraTarget).add(offset);
+  camera.lookAt(cameraTarget);
+}
+
+function zoomBy(f) {
+  camSphTarget.dist = Math.max(12, Math.min(300, camSphTarget.dist + f));
+}
+
+function resetView() {
+  cameraTarget.set(0,0,0);
+  camSphTarget.theta = 0;
+  camSphTarget.phi = 1.05;
+  camSphTarget.dist = 170;
+}
+
+function topView() {
+  camSphTarget.phi = 0.1;
+}
+
+function focusOnDevice(devId) {
+  const mesh = deviceMeshes[devId];
+  if (!mesh) return;
+  cameraTarget.copy(mesh.position);
+  camSphTarget.dist = Math.max(25, Math.min(camSphTarget.dist, 45));
+}
+
 function checkWebGL() {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
@@ -1341,28 +1407,39 @@ function checkWebGL() {
 
 function initScene() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e1a);
-  scene.fog = new THREE.Fog(0x0a0e1a, 150, 400);
+  scene.background = new THREE.Color(0x87b8e6);
+  scene.fog = new THREE.Fog(0x87b8e6, 180, 520);
 
   camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 500);
-  camera.position.set(0, 80, 120);
+  camera.position.set(0, 90, 140);
   camera.lookAt(0,0,0);
   cameraTarget.set(0,0,0);
+  updateCameraSpherical();
 
   renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'low-power'});
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-  // Lighting
-  const ambient = new THREE.AmbientLight(0x334466, 1.2);
+  // Lighting — realistic daylight
+  const hemi = new THREE.HemisphereLight(0xbdd9ff, 0x3a4a30, 0.85);
+  scene.add(hemi);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.25);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0x88aaff, 1.4);
-  sun.position.set(50, 100, 60);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
+  sun.position.set(80, 150, 60);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -200;
+  sun.shadow.camera.right = 200;
+  sun.shadow.camera.top = 200;
+  sun.shadow.camera.bottom = -200;
+  sun.shadow.camera.far = 500;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x224488, 0.6);
-  fill.position.set(-40, 20, -60);
+  const fill = new THREE.DirectionalLight(0x9db8dd, 0.3);
+  fill.position.set(-60, 40, -80);
   scene.add(fill);
 
   raycaster = new THREE.Raycaster();
@@ -1389,20 +1466,21 @@ function initScene() {
 }
 
 function buildWorld() {
-  const matGround = new THREE.MeshLambertMaterial({color:0x0d1420});
-  const matRoad = new THREE.MeshLambertMaterial({color:0x1a2030});
-  const matGrass = new THREE.MeshLambertMaterial({color:0x0d1a10});
-  const matBuilding = new THREE.MeshLambertMaterial({color:0x1a2540});
-  const matBuildingB = new THREE.MeshLambertMaterial({color:0x142030});
-  const matBuildingC = new THREE.MeshLambertMaterial({color:0x1a1a2a});
-  const matRoof = new THREE.MeshLambertMaterial({color:0x0a1520});
-  const matWindow = new THREE.MeshLambertMaterial({color:0x4af,emissive:0x112244});
-  const matTree = new THREE.MeshLambertMaterial({color:0x0a3010});
+  const matGround = new THREE.MeshLambertMaterial({color:0x4d6b3c});
+  const matRoad = new THREE.MeshLambertMaterial({color:0x3d434b});
+  const matGrass = new THREE.MeshLambertMaterial({color:0x527a42});
+  const matBuilding = new THREE.MeshLambertMaterial({color:0xa8a49a});
+  const matBuildingB = new THREE.MeshLambertMaterial({color:0x8fa3b8});
+  const matBuildingC = new THREE.MeshLambertMaterial({color:0xb9b3a4});
+  const matRoof = new THREE.MeshLambertMaterial({color:0x4a4f57});
+  const matWindow = new THREE.MeshLambertMaterial({color:0x9cc8e8,emissive:0x1a3a55,emissiveIntensity:0.4});
+  const matTree = new THREE.MeshLambertMaterial({color:0x2f6b33});
 
   // Ground plane (large)
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), matGround);
   ground.rotation.x = -Math.PI/2;
   ground.position.y = -0.1;
+  ground.receiveShadow = true;
   scene.add(ground);
 
   // Grass areas
@@ -1413,6 +1491,15 @@ function buildWorld() {
   addRoad(0, 0, 200, 8, matRoad, false);  // north-south
   addRoad(60, 0, 100, 6, matRoad, true);
   addRoad(-60, 0, 100, 6, matRoad, true);
+
+  // Road center dashes
+  const matDash = new THREE.MeshLambertMaterial({color:0xd8d8cc});
+  for(let i=-90;i<=90;i+=12){
+    const d1=new THREE.Mesh(new THREE.BoxGeometry(3.5,0.06,0.45),matDash);
+    d1.position.set(i,0.1,0); scene.add(d1);
+    const d2=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.06,3.5),matDash);
+    d2.position.set(0,0.1,i); scene.add(d2);
+  }
 
   // ---- BUILDINGS ----
   // 1. CLASSROOM BUILDING (south)
@@ -1455,6 +1542,7 @@ function buildWorld() {
 function addGrass(x,z,mat) {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(400,400), mat);
   g.rotation.x=-Math.PI/2; g.position.set(x,0.01,z);
+  g.receiveShadow = true;
   scene.add(g);
 }
 
@@ -1472,12 +1560,15 @@ function addBuilding(cx, cz, w, h, d, matWall, matRoof, label, labelColor) {
   const geo = new THREE.BoxGeometry(w, h, d);
   const mesh = new THREE.Mesh(geo, matWall);
   mesh.position.set(cx, h/2, cz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   scene.add(mesh);
   
   // Roof
   const roofGeo = new THREE.BoxGeometry(w+0.5, 0.8, d+0.5);
   const roof = new THREE.Mesh(roofGeo, matRoof);
   roof.position.set(cx, h+0.4, cz);
+  roof.castShadow = true;
   scene.add(roof);
 
   // Label sprite
@@ -1502,11 +1593,13 @@ function addWindowGrid(cx, cz, w, h, d) {
 }
 
 function addTree(x, z, mat) {
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,3,6), new THREE.MeshLambertMaterial({color:0x2a1a0a}));
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,3,6), new THREE.MeshLambertMaterial({color:0x6b4a2f}));
   trunk.position.set(x,1.5,z);
+  trunk.castShadow = true;
   scene.add(trunk);
   const top = new THREE.Mesh(new THREE.ConeGeometry(2.5,5,6), mat);
   top.position.set(x,6,z);
+  top.castShadow = true;
   scene.add(top);
 }
 
@@ -1662,11 +1755,45 @@ function createDeviceMesh(dev) {
   const emissive = DEVICE_EMISSIVE[type] || 0x000000;
 
   const mat = new THREE.MeshLambertMaterial({color, emissive, emissiveIntensity:0.6});
-  const geo = new THREE.BoxGeometry(w,h,d);
+  let geo;
+  if (type==='ap') {
+    geo = new THREE.CylinderGeometry(w*0.55, w*0.55, Math.max(h,0.6), 16);
+  } else {
+    geo = new THREE.BoxGeometry(w,h,d);
+  }
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(dev.pos.x, h/2 + 0.5, dev.pos.z);
+  mesh.position.set(dev.pos.x, type==='ap' ? 1.6 : h/2 + 0.5, dev.pos.z);
+  mesh.castShadow = true;
   mesh.userData.deviceId = dev.id;
   mesh.userData.deviceType = type;
+
+  // Ethernet port strip on switches — realistic look
+  if (type==='switch' || type==='switch-l3') {
+    const portMat = new THREE.MeshLambertMaterial({color:0x0c121c});
+    const n = 12;
+    for (let i=0;i<n;i++) {
+      const port = new THREE.Mesh(new THREE.BoxGeometry(w/(n+3), 0.3, 0.06), portMat);
+      port.position.set(-w/2 + (i+1.5)*(w/(n+1)), h/2-0.18, d/2+0.04);
+      mesh.add(port);
+    }
+  }
+
+  // Glowing monitor screen on PCs / laptops / servers
+  if (type==='pc' || type==='laptop' || type==='server') {
+    const scrMat = new THREE.MeshLambertMaterial({color:0x0e2a44, emissive:0x1a567e, emissiveIntensity:0.8});
+    const scr = new THREE.Mesh(new THREE.BoxGeometry(w*0.85, h*0.55, 0.1), scrMat);
+    scr.position.set(0, h*0.3, d/2+0.12);
+    mesh.add(scr);
+  }
+
+  // Antennas on routers & AP
+  if (type==='router' || type==='ap') {
+    const antMat = new THREE.MeshLambertMaterial({color:0x20262e});
+    const a1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.6,6), antMat);
+    a1.position.set(w*0.3, h/2+0.8, 0);
+    a1.rotation.z = -0.25;
+    mesh.add(a1);
+  }
 
   // Add LED strip
   const ledMat = new THREE.MeshLambertMaterial({
@@ -1676,6 +1803,7 @@ function createDeviceMesh(dev) {
   });
   const led = new THREE.Mesh(new THREE.BoxGeometry(w-0.2, 0.08, 0.1), ledMat);
   led.position.set(0, h/2-0.1, d/2+0.01);
+  led.userData.isLED = true;
   mesh.add(led);
 
   // Add label above
@@ -1726,18 +1854,24 @@ function rebuildCables() {
     const mid = new THREE.Vector3().addVectors(pA,pB).multiplyScalar(0.5);
     mid.y = 0.3;
 
-    const points = [pA, mid, pB];
-    const geo = new THREE.BufferGeometry().setFromPoints(points);
     const isActive = devA.interfaces[link.portA]?.status==='up' && 
                      devB.interfaces[link.portB]?.status==='up';
-    const mat = new THREE.LineBasicMaterial({
-      color: isActive ? 0x00ff88 : 0x334455,
-      linewidth: 2
+    const color = isActive ? 0x22c55e : 0x55606c;
+
+    // Thick realistic cable (two cylinder segments with a bend at the middle)
+    [[pA, mid], [mid, pB]].forEach(([a, b]) => {
+      const dirv = new THREE.Vector3().subVectors(b, a);
+      const len = Math.max(dirv.length(), 0.01);
+      const cyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.15, len, 6),
+        new THREE.MeshLambertMaterial({color})
+      );
+      cyl.position.copy(a).addScaledVector(dirv, 0.5);
+      cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dirv.clone().normalize());
+      cyl.userData.linkId = link.id;
+      scene.add(cyl);
+      cableMeshes.push(cyl);
     });
-    const line = new THREE.Line(geo, mat);
-    line.userData.linkId = link.id;
-    scene.add(line);
-    cableMeshes.push(line);
   }
 }
 
@@ -1803,14 +1937,14 @@ function onMouseMove(e) {
     if (mouseButton===0) {
       orbitCamera(dx, dy);
     } else if (mouseButton===2) {
-      // Pan
-      const panScale = 0.08;
-      const right = new THREE.Vector3().crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up).normalize();
-      const up = camera.up.clone();
+      // Pan — scales with zoom level, feels like Google Maps
+      const panScale = camSph.dist * 0.0016;
+      const dirF = new THREE.Vector3();
+      camera.getWorldDirection(dirF);
+      dirF.y = 0; dirF.normalize();
+      const right = new THREE.Vector3().crossVectors(dirF, new THREE.Vector3(0,1,0)).normalize();
       cameraTarget.addScaledVector(right, -dx*panScale);
-      cameraTarget.addScaledVector(up, dy*panScale);
-      camera.position.addScaledVector(right, -dx*panScale);
-      camera.position.addScaledVector(up, dy*panScale);
+      cameraTarget.addScaledVector(new THREE.Vector3(0,1,0), dy*panScale);
     }
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
@@ -1863,28 +1997,14 @@ function onDblClick(e) {
     let obj = hits[0].object;
     while(obj.parent && !obj.userData.deviceId) obj=obj.parent;
     if (obj.userData.deviceId) {
-      const mesh = deviceMeshes[obj.userData.deviceId];
-      if (mesh) {
-        cameraTarget.copy(mesh.position);
-        const offset = camera.position.clone().sub(mesh.position).normalize().multiplyScalar(30);
-        camera.position.copy(mesh.position).add(offset);
-        camera.position.y = Math.max(10, camera.position.y);
-        camera.lookAt(cameraTarget);
-      }
+      focusOnDevice(obj.userData.deviceId);
     }
   }
 }
 
 function orbitCamera(dx, dy) {
-  const spherical = new THREE.Spherical();
-  const offset = new THREE.Vector3().subVectors(camera.position, cameraTarget);
-  spherical.setFromVector3(offset);
-  spherical.theta -= dx * 0.008;
-  spherical.phi -= dy * 0.008;
-  spherical.phi = Math.max(0.15, Math.min(Math.PI/2, spherical.phi));
-  offset.setFromSpherical(spherical);
-  camera.position.copy(cameraTarget).add(offset);
-  camera.lookAt(cameraTarget);
+  camSphTarget.theta -= dx * 0.005;
+  camSphTarget.phi = Math.max(0.1, Math.min(Math.PI/2 - 0.02, camSphTarget.phi - dy * 0.005));
 }
 
 // ============================================================
@@ -1925,10 +2045,7 @@ function onTouchMove(e) {
       e.touches[0].clientY - e.touches[1].clientY
     );
     if (pinchDist>0) {
-      const dir = camera.position.clone().sub(cameraTarget).normalize();
-      const dist = camera.position.distanceTo(cameraTarget);
-      const newDist = Math.max(10, Math.min(300, dist + (pinchDist - d) * 0.15));
-      camera.position.copy(cameraTarget).addScaledVector(dir, newDist);
+      zoomBy((pinchDist - d) * 0.3);
     }
     pinchDist = d;
     touchMoved = true;
@@ -1951,10 +2068,7 @@ function onTouchEnd(e) {
 }
 
 function onWheel(e) {
-  const dir = camera.position.clone().sub(cameraTarget).normalize();
-  const dist = camera.position.distanceTo(cameraTarget);
-  const newDist = Math.max(10, Math.min(300, dist + e.deltaY * 0.08));
-  camera.position.copy(cameraTarget).addScaledVector(dir, newDist);
+  zoomBy(e.deltaY * 0.12);
 }
 
 function handleKeyDown(e) {
@@ -2953,14 +3067,16 @@ function animate(time=0) {
   lastTime = time;
 
   handleMovement(deltaT);
+  updateCamera(deltaT);
   animatePackets(deltaT);
 
   // Pulse LEDs
   const t=time*0.001;
   for (const id in deviceMeshes) {
     const mesh=deviceMeshes[id];
-    if (mesh.children[0]) {
-      mesh.children[0].material.emissiveIntensity = 0.6+0.4*Math.sin(t*2+mesh.position.x);
+    const led=mesh.children.find(c=>c.userData.isLED);
+    if (led) {
+      led.material.emissiveIntensity = 0.6+0.4*Math.sin(t*2+mesh.position.x);
     }
   }
 
