@@ -91,9 +91,25 @@ body{background:#0a1220;color:var(--text);font-family:'Segoe UI',system-ui,-appl
 #cli-input{flex:1;background:transparent;border:none;color:#4ade80;font-family:'Courier New',monospace;font-size:12px;outline:none;caret-color:var(--accent)}
 
 /* MINIMAP */
-#minimap{position:fixed;bottom:14px;right:14px;width:170px;height:170px;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-#minimap-canvas{width:100%;height:100%}
-#minimap-label{position:absolute;top:6px;left:8px;font-size:9px;color:var(--accent);letter-spacing:1.5px;font-weight:700}
+#minimap{position:fixed;bottom:14px;right:14px;width:222px;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#minimap-canvas{width:100%;display:block}
+#minimap-header{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 4px 10px}
+#minimap-label{font-size:9px;color:var(--accent);letter-spacing:1.5px;font-weight:700}
+#minimap-ctrls{display:flex;gap:4px}
+#minimap-ctrls button{width:22px;height:22px;border-radius:6px;background:rgba(30,60,105,.5);border:1px solid var(--border);color:var(--accent);font-size:12px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+#minimap-ctrls button:hover{background:rgba(56,120,200,.5);border-color:var(--border-hi);color:#fff}
+#map-legend{display:flex;flex-wrap:wrap;gap:4px 10px;padding:5px 10px 8px;font-size:8px;color:var(--muted)}
+#map-legend span{display:flex;align-items:center;gap:3px;white-space:nowrap}
+#map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+/* BIG MAP MODAL */
+#bigmap-overlay{position:fixed;inset:0;background:rgba(2,6,14,.8);z-index:420;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#bigmap-box{background:#0b1526;border:1px solid var(--border-hi);border-radius:16px;padding:14px;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+#bigmap-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--accent);font-weight:700;font-size:14px}
+#bigmap-close{cursor:pointer;color:var(--muted);font-size:15px;padding:2px 8px;border-radius:6px}
+#bigmap-close:hover{color:var(--err);background:rgba(248,113,113,.12)}
+#bigmap-canvas{border-radius:10px;border:1px solid var(--border);cursor:crosshair;max-width:86vw;max-height:58vh}
+.bigmap-hint{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
 
 /* PACKET MONITOR */
 #packet-monitor{bottom:14px;left:14px;width:320px;padding:12px}
@@ -162,7 +178,8 @@ body:not(.lang-bn) #modal-content-bn{display:none}
 #task-hud{width:250px;padding:12px}
 #progress-panel{width:250px}
 #device-panel{width:250px}
-#minimap{width:115px;height:115px}
+#minimap{width:150px}
+#map-legend{display:none}
 #packet-monitor{width:250px}
 }
 @media(max-width:640px){
@@ -170,7 +187,7 @@ body:not(.lang-bn) #modal-content-bn{display:none}
 #chapter-info{display:none}
 #xp-bar{max-width:110px}
 #task-hud{width:calc(100vw - 24px);max-width:360px;top:66px}
-#progress-panel,#minimap,#packet-monitor{display:none}
+#progress-panel,#packet-monitor{display:none}
 #device-panel{width:calc(100vw - 24px);max-width:320px}
 .topbtn{padding:8px 13px;font-size:12px}
 #cli-overlay{height:48vh}
@@ -282,8 +299,34 @@ body:not(.lang-bn) #modal-content-bn{display:none}
 
 <!-- MINIMAP -->
 <div id="minimap">
-  <canvas id="minimap-canvas" width="160" height="160"></canvas>
-  <div id="minimap-label" data-i18n="mapLabel">MAP</div>
+  <div id="minimap-header">
+    <span id="minimap-label" data-i18n="mapLabel">MAP</span>
+    <span id="minimap-ctrls">
+      <button onclick="mapZoomIn()" title="Zoom In">+</button>
+      <button onclick="mapZoomOut()" title="Zoom Out">−</button>
+      <button onclick="openBigMap()" title="Expand Map">⤢</button>
+    </span>
+  </div>
+  <canvas id="minimap-canvas" width="220" height="196"></canvas>
+  <div id="map-legend">
+    <span><i style="background:#3b82f6"></i><span data-i18n="lgRouter">Router</span></span>
+    <span><i style="background:#6366f1"></i><span data-i18n="lgSwitch">Switch</span></span>
+    <span><i style="background:#818cf8"></i><span data-i18n="lgPC">PC/Server</span></span>
+    <span><i style="background:#ef4444"></i><span data-i18n="lgFW">Firewall</span></span>
+    <span><i style="background:#22c55e"></i><span data-i18n="lgAP">AP</span></span>
+  </div>
+</div>
+
+<!-- BIG MAP MODAL -->
+<div id="bigmap-overlay" onclick="closeBigMap(event)">
+  <div id="bigmap-box">
+    <div id="bigmap-header">
+      <span data-i18n="bigMapTitle">🗺 Network Map</span>
+      <span id="bigmap-close" onclick="closeBigMap()">✕</span>
+    </div>
+    <canvas id="bigmap-canvas" width="640" height="460"></canvas>
+    <div class="bigmap-hint" data-i18n="bigMapHint">Click a device to focus on it • Scroll or +/− to zoom</div>
+  </div>
 </div>
 
 <!-- PACKET MONITOR -->
@@ -414,6 +457,13 @@ const I18N = {
   chapter: {en:'Chapter', bn:'অধ্যায়'},
   resetConfirm: {en:'Reset all progress? This cannot be undone.', bn:'সব অগ্রগতি রিসেট করবেন? এটি আর ফেরানো যাবে না।'},
   mClose: {en:'Close', bn:'বন্ধ করুন'},
+  bigMapTitle: {en:'🗺 Network Map', bn:'🗺 নেটওয়ার্ক ম্যাপ'},
+  bigMapHint: {en:'Click a device to focus on it • Scroll or +/− to zoom', bn:'ডিভাইসে ক্লিক করলে সেখানে ফোকাস হবে • জুমে স্ক্রল বা +/− চাপুন'},
+  lgRouter: {en:'Router', bn:'রাউটার'},
+  lgSwitch: {en:'Switch', bn:'সুইচ'},
+  lgPC: {en:'PC/Server', bn:'পিসি/সার্ভার'},
+  lgFW: {en:'Firewall', bn:'ফায়ারওয়াল'},
+  lgAP: {en:'AP', bn:'অ্যাক্সেস পয়েন্ট'},
 };
 
 function t(key) {
@@ -2078,6 +2128,7 @@ function handleKeyDown(e) {
     closeDevicePanel();
     closeCLI();
     closeModal();
+    closeBigMap();
   }
 }
 
@@ -2916,51 +2967,147 @@ function networkAddr(ip, mask) {
 // ============================================================
 // MINIMAP
 // ============================================================
-function updateMinimap() {
-  const canvas = document.getElementById('minimap-canvas');
+// ============================================================
+// WORLD MAP — minimap + big map (zones, legend, zoom)
+// ============================================================
+const MAP_ZONES = [
+  {x:0, z:-60, w:30, d:20, label:'CLASSROOM', labelBn:'ক্লাসরুম'},
+  {x:80, z:20, w:25, d:30, label:'CORP OFFICE', labelBn:'কর্পোরেট অফিস'},
+  {x:-80, z:20, w:20, d:25, label:'SERVER ROOM', labelBn:'সার্ভার রুম'},
+  {x:0, z:80, w:35, d:40, label:'DATA CENTER', labelBn:'ডেটা সেন্টার'},
+  {x:120, z:-20, w:30, d:25, label:'UNIVERSITY', labelBn:'ইউনিভার্সিটি'},
+  {x:-120, z:-20, w:24, d:20, label:'NOC', labelBn:'NOC'},
+];
+const DEV_MAP_COLORS = {router:'#3b82f6',switch:'#6366f1','switch-l3':'#14b8a6',
+  pc:'#94a3b8',server:'#818cf8',firewall:'#ef4444',ap:'#22c55e',laptop:'#a1a1aa'};
+let mapZoomLevel = 1;
+let bigMapOpen = false;
+let bigMapHits = [];
+
+function mapZoomIn() { mapZoomLevel = Math.min(3, mapZoomLevel*1.35); updateMinimap(); }
+function mapZoomOut() { mapZoomLevel = Math.max(0.6, mapZoomLevel/1.35); updateMinimap(); }
+
+function openBigMap() {
+  bigMapOpen = true;
+  document.getElementById('bigmap-overlay').style.display='flex';
+  updateMinimap();
+}
+
+function closeBigMap(e) {
+  if (e && e.target !== document.getElementById('bigmap-overlay')) return;
+  bigMapOpen = false;
+  document.getElementById('bigmap-overlay').style.display='none';
+}
+
+function drawWorldMap(canvas) {
   const ctx = canvas.getContext('2d');
-  const W=canvas.width, H=canvas.height;
-  ctx.fillStyle='#020810';
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#0a1626';
   ctx.fillRect(0,0,W,H);
 
-  const scale=0.6, offX=W/2, offY=H/2;
+  const scale = Math.min(W/330, H/250) * mapZoomLevel;
+  const offX = W/2, offY = H/2;
+  const tx = x => x*scale + offX;
+  const tz = z => z*scale + offY;
 
-  // Draw links
-  ctx.strokeStyle='#1a3a5a';
-  ctx.lineWidth=1;
+  // Main roads
+  ctx.strokeStyle = 'rgba(96,120,150,0.35)';
+  ctx.lineWidth = Math.max(2, 5*scale);
+  ctx.beginPath(); ctx.moveTo(tx(-100), tz(0)); ctx.lineTo(tx(100), tz(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx(0), tz(-100)); ctx.lineTo(tx(0), tz(100)); ctx.stroke();
+
+  // Zone footprints (buildings)
+  for (const zn of MAP_ZONES) {
+    const zx = tx(zn.x - zn.w/2), zy = tz(zn.z - zn.d/2);
+    const zw = zn.w*scale, zd = zn.d*scale;
+    ctx.fillStyle = 'rgba(60,90,140,0.28)';
+    ctx.strokeStyle = 'rgba(120,170,230,0.45)';
+    ctx.lineWidth = 1;
+    ctx.fillRect(zx, zy, zw, zd);
+    ctx.strokeRect(zx, zy, zw, zd);
+    ctx.fillStyle = 'rgba(170,200,235,0.8)';
+    ctx.font = `bold ${Math.max(7, Math.round(7*Math.sqrt(mapZoomLevel)))}px 'Segoe UI',sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(LANG==='bn' ? (zn.labelBn||zn.label) : zn.label, zx+zw/2, zy-3);
+  }
+
+  // Links with live status colors
   for (const link of NetworkState.links) {
     const a=NetworkState.devices[link.devA], b=NetworkState.devices[link.devB];
     if (!a||!b) continue;
-    const ax=a.pos.x*scale+offX, az=a.pos.z*scale+offY;
-    const bx=b.pos.x*scale+offX, bz=b.pos.z*scale+offY;
-    const iAup = a.interfaces[link.portA]?.status==='up';
-    const iBup = b.interfaces[link.portB]?.status==='up';
-    ctx.strokeStyle = (iAup&&iBup)?'#00ff88':'#1a3a5a';
-    ctx.beginPath(); ctx.moveTo(ax,az); ctx.lineTo(bx,bz); ctx.stroke();
+    const up = a.interfaces[link.portA]?.status==='up' && b.interfaces[link.portB]?.status==='up';
+    ctx.strokeStyle = up ? '#22c55e' : 'rgba(100,120,150,0.5)';
+    ctx.lineWidth = up ? 1.8 : 1;
+    ctx.beginPath(); ctx.moveTo(tx(a.pos.x), tz(a.pos.z)); ctx.lineTo(tx(b.pos.x), tz(b.pos.z)); ctx.stroke();
   }
 
-  // Draw devices
+  // Devices with labels
+  bigMapHits = [];
   for (const id in NetworkState.devices) {
-    const dev=NetworkState.devices[id];
-    const x=dev.pos.x*scale+offX, z=dev.pos.z*scale+offY;
-    const colors={router:'#4488ff',switch:'#4466aa','switch-l3':'#44aaaa',
-      pc:'#888888',server:'#8888ff',firewall:'#ff4444',ap:'#44ff88',laptop:'#aaaaaa'};
-    ctx.fillStyle=colors[dev.type]||'#888888';
-    ctx.fillRect(x-2,z-2,4,4);
-    // Label
-    ctx.fillStyle='rgba(200,220,255,0.6)';
-    ctx.font='6px monospace';
-    ctx.fillText(id,x+3,z+3);
+    const dev = NetworkState.devices[id];
+    const x = tx(dev.pos.x), z = tz(dev.pos.z);
+    const active = Object.values(dev.interfaces).some(i=>i.status==='up');
+    const r = Math.max(3, 4*Math.sqrt(mapZoomLevel));
+    if (selectedDevice && selectedDevice.id===id) {
+      ctx.beginPath(); ctx.arc(x, z, r+4, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(56,189,248,0.4)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x, z, r, 0, Math.PI*2);
+    ctx.fillStyle = DEV_MAP_COLORS[dev.type] || '#94a3b8';
+    ctx.fill();
+    ctx.strokeStyle = active ? '#eafff3' : 'rgba(230,240,255,0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(220,235,250,0.9)';
+    ctx.font = `bold ${Math.max(7, Math.round(7*Math.sqrt(mapZoomLevel)))}px monospace`;
+    ctx.fillText(id, x, z - r - 3);
+    bigMapHits.push({id, x, z});
   }
 
-  // Camera position indicator
-  const cx=camera.position.x*scale+offX, cz=camera.position.z*scale+offY;
-  ctx.strokeStyle='#ffff00';
-  ctx.lineWidth=1.5;
-  ctx.beginPath();
-  ctx.arc(Math.max(2,Math.min(W-2,cx)), Math.max(2,Math.min(H-2,cz)), 3, 0, Math.PI*2);
-  ctx.stroke();
+  // Camera position + view direction cone
+  const cx = tx(camera.position.x), cz = tz(camera.position.z);
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const ang = Math.atan2(dir.x, dir.z);
+  ctx.fillStyle = 'rgba(250,204,21,0.2)';
+  ctx.beginPath(); ctx.moveTo(cx, cz);
+  ctx.arc(cx, cz, 20, ang - 0.5, ang + 0.5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cz, 3.2, 0, Math.PI*2);
+  ctx.fillStyle = '#facc15'; ctx.fill();
+  ctx.strokeStyle = 'rgba(250,204,21,0.8)'; ctx.stroke();
 }
+
+function updateMinimap() {
+  drawWorldMap(document.getElementById('minimap-canvas'));
+  if (bigMapOpen) drawWorldMap(document.getElementById('bigmap-canvas'));
+}
+
+// Map zoom via scroll wheel
+['minimap-canvas','bigmap-canvas'].forEach(cid => {
+  const el = document.getElementById(cid);
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    mapZoomLevel = Math.max(0.6, Math.min(3, mapZoomLevel * (e.deltaY>0 ? 1/1.15 : 1.15)));
+    updateMinimap();
+  }, {passive:false});
+});
+
+// Click a device on the big map → focus camera on it
+document.getElementById('bigmap-canvas').addEventListener('click', e => {
+  const rect = e.target.getBoundingClientRect();
+  const mx = (e.clientX-rect.left) * (e.target.width/rect.width);
+  const my = (e.clientY-rect.top) * (e.target.height/rect.height);
+  let best=null, bd=14;
+  for (const h of bigMapHits) {
+    const d = Math.hypot(h.x-mx, h.y-my);
+    if (d<bd) { bd=d; best=h; }
+  }
+  if (best) {
+    selectDevice(best.id);
+    focusOnDevice(best.id);
+    closeBigMap();
+  }
+});
 
 function makeTextTexture(text) {
   const c=document.createElement('canvas'); c.width=128; c.height=32;
